@@ -269,6 +269,15 @@
     window.addEventListener('error', function (e) {
       show(e.message || 'A script error occurred.');
     });
+    // WebGL is the one hard requirement — say so plainly instead of throwing
+    try {
+      var probe = document.createElement('canvas');
+      if (!probe.getContext('webgl2') && !probe.getContext('webgl')) {
+        show('This game needs WebGL, which this browser has disabled. Enable hardware acceleration and reload.');
+      }
+    } catch (err) {
+      show('This game needs WebGL, which this browser has disabled.');
+    }
     window.addEventListener('unhandledrejection', function (e) {
       var r = e.reason;
       show((r && (r.message || r.toString())) || 'A promise was rejected.');

@@ -23,6 +23,8 @@ the server clears them.
 
 ## The game
 
+On your first solo city the controls overlay opens by itself — press **Esc** to dismiss it.
+
 - **The map** is a 56 × 56 grass plateau surrounded by forest. A small 16 × 16 parcel and a two-lane
   crossroads are unlocked at the start; the buildable area grows with every stage.
 - **Buildings** spawn on their own, at first a handful, later dozens. A building with a red marker has no
@@ -139,7 +141,7 @@ test/
 ## Tests
 
 ```
-npm test            # 18 tests: simulation, protocol, sessions, and a booted client
+npm test            # 19 tests: simulation, protocol, sessions, and a booted client
 npm run preview     # headless render of the city → preview/*.png
 ```
 
@@ -154,8 +156,9 @@ with pointer events, checking the HUD numbers move, bulldozing, switching tools,
 the locked-road toast, pause, help, quit-to-menu, game over and restart, a minute of real-time simulation
 without an exception, and a full multiplayer round trip against a spawned server: create lobby → code →
 second player joins → roster updates → start → patches → the friend's road appears → chat → a dropped
-socket shows the reconnect overlay and reclaims the same seat. That's how client-side runtime errors get
-caught without a browser in CI.
+socket shows the reconnect overlay and reclaims the same seat, plus a check that pointing the client at a
+dead lobby server produces a readable error instead of an endless spinner. That's how client-side runtime
+errors get caught without a browser in CI.
 
 `npm run preview` boots `Renderer` against a fake DOM with `@napi-rs/canvas` and a small z-buffer
 rasteriser, then writes `preview/city-overview.png`, `city-closeup.png`, `city-rotated.png` and `start.png`.

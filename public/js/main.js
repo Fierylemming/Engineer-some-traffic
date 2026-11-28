@@ -175,16 +175,23 @@ function ensureNet() {
       }
     },
     onClose: () => {
-      if (!app.room.code) return;
-      if (app.net.attempts > 20) {
-        ui.showConnecting('Connection lost', 'The lobby could not be reached again.');
+      if (!app.room.code) {
+        // never made it into a room: keep the spinner but say what's happening
+        if (app.net && app.net.attempts > 1) {
+          ui.setMenuError('The lobby server is not answering — retrying. Solo play works without it.');
+        }
         return;
       }
       ui.showConnecting('Reconnecting…', 'Holding your seat in the city.');
     },
     onStatus: (status) => {
-      if (status === 'failed') {
-        ui.showConnecting('Connection lost', 'Refresh the page to try again.');
+      if (status !== 'failed') return;
+      if (app.room.code && app.session) {
+        ui.showConnecting('Connection lost', 'The lobby is unreachable. You can go back to the menu and play solo.');
+      } else {
+        if (app.room.code) leaveRoom(true);
+        else ui.hideConnecting();
+        ui.setMenuError('Could not reach the lobby server. Online play needs an open WebSocket — solo still works.');
       }
     },
   });
@@ -483,6 +490,12 @@ function beginGame(session) {
   input.setTool('road', 2);
   input.setEnabled(true);
   ui.setToolActive('road', 2);
+  // first ever run: show the controls instead of assuming people find H
+  if (session.mode === 'solo' && !localStorage.getItem('ta.seenHelp')) {
+    localStorage.setItem('ta.seenHelp', '1');
+    ui.showHelp();
+    input.keys.clear();
+  }
   updateRoomInfo();
   ui.updateHud(session, performance.now(), true);
   ui.drawMinimap(session, { target: renderer.target, viewSize: renderer.viewSize, aspect: canvas.clientWidth / canvas.clientHeight }, performance.now(), true);

@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { WebSocket } from 'ws';
 import { bootClient, loadClient, clientForCell } from './helpers/fake-browser.js';
 import { HALF, GRID } from '../public/shared/config.js';
+import { hookUp } from './helpers/play.js';
 
 const MP_PORT = 3344;
 
@@ -67,6 +68,10 @@ test('solo game: building, hud, tools, pause, game over and restart', async () =
     assert.equal(app.session.mode, 'solo');
     assert.ok(env.visible('hud'), 'hud visible in game');
     assert.equal(env.visible('chat-panel'), false, 'no chat panel in solo');
+    // the first ever solo run explains the controls
+    assert.ok(env.visible('overlay-help'), 'help shows on the first run');
+    env.key('Escape');
+    assert.ok(!env.visible('overlay-help'), 'and can be dismissed');
     assert.equal(env.textOf('stat-money'), '280', 'starting money shown');
 
     const before = roadCount(app.session.sim);
@@ -221,6 +226,7 @@ test('a busy solo session runs for a minute without throwing', async () => {
     try {
       for (let i = 0; i < 3600; i += 60) {
         env.frames(60);
+        if (i % 300 === 0) hookUp(session); // keep new buildings connected, like a player
         const live = session.getCars();
         if (live.length > maxCars) { maxCars = live.length; sample = live.map((c) => ({ ...c })); }
       }
@@ -229,7 +235,7 @@ test('a busy solo session runs for a minute without throwing', async () => {
     }
     assert.equal(error, null, `no exceptions in the frame loop: ${error && error.message}`);
 
-    assert.ok(session.deliveries > 0, 'deliveries happened');
+    assert.ok(session.deliveries > 20, `deliveries happened (${session.deliveries})`);
     assert.ok(session.stage > 1, `stage advanced (${session.stage})`);
     assert.ok(session.money > 0, 'the city is earning');
     assert.ok(maxCars > 0, 'cars shared the road');
@@ -239,6 +245,24 @@ test('a busy solo session runs for a minute without throwing', async () => {
     // the HUD reflects the run
     env.window.__taDebug.ui.updateHud(session, env.now(), true);
     assert.equal(env.textOf('stat-deliveries').replace(/,/g, ''), String(session.deliveries));
+  } finally {
+    env.restore();
+  }
+});
+
+test('a dead lobby server reports an error instead of spinning for ever', async () => {
+  // nothing is listening on this port
+  const env = bootClient({ url: 'http://127.0.0.1:3399/' });
+  try {
+    await loadClient('boot-dead');
+    env.frames(2);
+    env.click('btn-create');
+    await waitFor(
+      () => /lobby server/i.test(env.textOf('menu-error')) , 'a menu error about the lobby server',
+      { env, timeout: 15000, step: 5 }
+    );
+    assert.match(env.textOf('menu-error'), /lobby server/i);
+    assert.equal(env.window.__taDebug.app.screen, 'menu', 'still on the menu');
   } finally {
     env.restore();
   }

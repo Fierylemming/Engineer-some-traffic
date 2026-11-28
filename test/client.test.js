@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SoloSession, MpSession, CarsView } from '../public/js/session.js';
 import { GRID, HALF } from '../public/shared/config.js';
 import { encodeRoads } from '../public/shared/sim.js';
+import { hookUp } from './helpers/play.js';
 
 function fakeNet() {
   return { sent: [], send(m) { this.sent.push(m); return true; } };
@@ -22,33 +23,6 @@ test('solo session builds, pays and restarts', () => {
   assert.notEqual(s.sim, before);
   assert.equal(s.sim.stage, 1);
 });
-
-// walk outward from every unconnected building and lay dirt paths until we
-// hit an existing road — the same thing a player does with the mouse
-function hookUp(session) {
-  let built = 0;
-  for (const b of session.buildings) {
-    if (b.connected || built > 60) continue;
-    const starts = [
-      [b.x + (b.w >> 1), b.y + b.h, 0, 1],
-      [b.x + b.w, b.y + (b.h >> 1), 1, 0],
-      [b.x + (b.w >> 1), b.y - 1, 0, -1],
-      [b.x - 1, b.y + (b.h >> 1), -1, 0],
-    ];
-    for (const [sx, sy, dx, dy] of starts) {
-      const path = [];
-      let x = sx, y = sy, ok = false;
-      for (let k = 0; k < 12; k++, x += dx, y += dy) {
-        if (x < 1 || y < 1 || x >= GRID - 1 || y >= GRID - 1) break;
-        if (session.sim.roads[y * GRID + x]) { ok = true; break; }
-        path.push([x, y]);
-      }
-      if (!ok) continue;
-      for (const [px, py] of path) { session.action({ kind: 'road', x: px, y: py, type: 1 }); built++; }
-      break;
-    }
-  }
-}
 
 test('solo session runs traffic and reports cars', () => {
   const s = new SoloSession({ seed: 5, difficulty: 'relaxed', sandbox: true });
