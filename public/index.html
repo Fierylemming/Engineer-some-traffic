@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Traffic Architect — Co-op Edition</title>
+<meta name="description" content="Build roads for a growing city and keep it moving. Play solo or online with up to 4 friends." />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/css/style.css" />
+<script type="importmap">
+{ "imports": { "three": "/vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- ══════════════════════════ IN-GAME HUD ══════════════════════════ -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="stat-card">
+        <div class="stat money">
+          <span class="coin">$</span>
+          <span id="stat-money">0</span>
+        </div>
+        <div class="stat-row">
+          <div class="stat small">
+            <span class="label">Stage</span>
+            <span id="stat-stage">1</span>
+          </div>
+          <div class="stat small">
+            <span class="label">Deliveries</span>
+            <span id="stat-deliveries">0</span>
+          </div>
+          <div class="stat small">
+            <span class="label">Cars</span>
+            <span id="stat-cars">0</span>
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress-bar" id="stage-progress"></div>
+          <span class="progress-label" id="stage-progress-label">Next stage</span>
+        </div>
+        <div class="jam">
+          <div class="jam-head"><span>Traffic</span><span id="jam-label">Flowing</span></div>
+          <div class="jam-track"><div class="jam-fill" id="jam-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="room-card" id="room-card">
+        <div class="room-line">
+          <span class="room-code" id="room-code">SOLO</span>
+          <button class="icon-btn" id="btn-copy" title="Copy invite link">invite</button>
+        </div>
+        <div class="player-list" id="player-list"></div>
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <div class="hud-bottom">
+      <div id="toolbar" class="toolbar"></div>
+    </div>
+
+    <div class="minimap-wrap">
+      <canvas id="minimap" width="176" height="176"></canvas>
+      <div class="minimap-name" id="minimap-label">Sector</div>
+    </div>
+
+    <div class="hint-bar" id="hint-bar">
+      <span><b>Drag</b> build</span><span><b>Right-drag</b> pan</span><span><b>Wheel</b> zoom</span><span><b>Q/E</b> rotate</span><span><b>Space</b> pause</span><span><b>H</b> help</span>
+    </div>
+
+    <div class="chat-panel hidden" id="chat-panel">
+      <div class="chat-log" id="chat-log"></div>
+      <form class="chat-form" id="chat-form">
+        <input id="chat-input" maxlength="180" placeholder="Message your friends…" autocomplete="off" />
+      </form>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ MAIN MENU ══════════════════════════ -->
+  <section class="screen menu-screen" id="screen-menu">
+    <div class="menu-inner">
+      <div class="brand">
+        <div class="brand-badge">CO-OP EDITION</div>
+        <h1>Traffic<span>Architect</span></h1>
+        <p class="tagline">Draw the roads. Watch the city move. Keep it from locking up.</p>
+      </div>
+
+      <div class="menu-card">
+        <label class="field">
+          <span>Your name</span>
+          <input id="name-input" maxlength="16" placeholder="Player" autocomplete="off" />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Difficulty</span>
+            <select id="difficulty-select">
+              <option value="relaxed">Relaxed</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Rush Hour</option>
+            </select>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="sandbox-toggle" />
+            <span class="toggle-box"></span>
+            <span class="toggle-text">Sandbox<em>unlimited money, no game over</em></span>
+          </label>
+        </div>
+
+        <button class="btn primary big" id="btn-solo">
+          <span>Play solo</span><small>endless city, no demo limits</small>
+        </button>
+
+        <div class="divider"><span>play with friends · up to 4</span></div>
+
+        <div class="online-row">
+          <button class="btn" id="btn-create">Create lobby</button>
+          <div class="join-group">
+            <input id="join-code" maxlength="6" placeholder="CODE" autocomplete="off" spellcheck="false" />
+            <button class="btn" id="btn-join">Join</button>
+          </div>
+        </div>
+        <p class="fineprint" id="menu-error"></p>
+      </div>
+
+      <div class="menu-foot">
+        <span>WASD / right-drag to pan · scroll to zoom · Q/E rotate</span>
+        <span class="dot">•</span>
+        <span>Runs in your browser · no install</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ LOBBY ══════════════════════════ -->
+  <section class="screen lobby-screen hidden" id="screen-lobby">
+    <div class="lobby-card">
+      <div class="lobby-head">
+        <div>
+          <div class="eyebrow">Lobby code</div>
+          <div class="lobby-code" id="lobby-code">-----</div>
+        </div>
+        <button class="btn small" id="btn-lobby-copy">Copy invite link</button>
+      </div>
+
+      <div class="slots" id="lobby-slots"></div>
+
+      <div class="lobby-settings" id="lobby-settings">
+        <label class="field">
+          <span>Difficulty</span>
+          <select id="lobby-difficulty">
+            <option value="relaxed">Relaxed</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Rush Hour</option>
+          </select>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="lobby-sandbox" />
+          <span class="toggle-box"></span>
+          <span class="toggle-text">Sandbox<em>unlimited money, no game over</em></span>
+        </label>
+      </div>
+
+      <div class="lobby-actions">
+        <button class="btn ghost" id="btn-leave-lobby">Leave</button>
+        <button class="btn primary" id="btn-start">Start city</button>
+      </div>
+      <p class="fineprint" id="lobby-hint">Waiting for friends to join…</p>
+
+      <div class="chat-panel lobby-chat" id="lobby-chat">
+        <div class="chat-log" id="lobby-chat-log"></div>
+        <form class="chat-form" id="lobby-chat-form">
+          <input id="lobby-chat-input" maxlength="180" placeholder="Say hello…" autocomplete="off" />
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ GAME OVER ══════════════════════════ -->
+  <div class="overlay hidden" id="overlay-gameover">
+    <div class="modal">
+      <div class="eyebrow danger">Gridlock</div>
+      <h2>The city ground to a halt</h2>
+      <p id="gameover-sub">Traffic backed up across the network.</p>
+      <div class="result-grid" id="gameover-stats"></div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-restart">Rebuild the city</button>
+        <button class="btn ghost" id="btn-gameover-menu">Main menu</button>
+      </div>
+      <p class="fineprint" id="gameover-hint"></p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ PAUSE / HELP ══════════════════════════ -->
+  <div class="overlay hidden" id="overlay-help">
+    <div class="modal">
+      <div class="eyebrow">How to play</div>
+      <h2>Connect the city</h2>
+      <div class="help-cols">
+        <div>
+          <h3>Build</h3>
+          <ul>
+            <li><b>1–4</b> pick a road type</li>
+            <li><b>Left drag</b> lay roads</li>
+            <li><b>X</b> bulldoze (40% refund)</li>
+            <li><b>T</b> traffic light at a junction</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Camera</h3>
+          <ul>
+            <li><b>WASD / arrows</b> pan</li>
+            <li><b>Right drag</b> pan</li>
+            <li><b>Wheel</b> zoom</li>
+            <li><b>Q / E</b> rotate</li>
+          </ul>
+        </div>
+        <div>
+          <h3>The loop</h3>
+          <ul>
+            <li>Buildings appear on their own and make trips.</li>
+            <li>Reach a building with a road to wake it up.</li>
+            <li>Each delivery pays. Spend it on better roads.</li>
+            <li>Too much gridlock and the run ends.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-resume">Back to the city</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ CONNECTION ══════════════════════════ -->
+  <div class="overlay hidden" id="overlay-conn">
+    <div class="modal narrow">
+      <div class="spinner"></div>
+      <h2 id="conn-title">Reconnecting…</h2>
+      <p id="conn-sub">Holding your seat in the city.</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btn-conn-menu">Back to menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fatal hidden" id="fatal">
+  <b>The city failed to load.</b>
+  <span id="fatal-msg"></span>
+  <button onclick="location.reload()">Reload</button>
+</div>
+
+<script>
+  // surface startup failures instead of leaving a blank screen
+  (function () {
+    var shown = false;
+    function show(msg) {
+      if (shown) return;
+      shown = true;
+      var el = document.getElementById('fatal');
+      document.getElementById('fatal-msg').textContent = msg || 'Unknown error';
+      el.classList.remove('hidden');
+    }
+    window.addEventListener('error', function (e) {
+      show(e.message || 'A script error occurred.');
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason;
+      show((r && (r.message || r.toString())) || 'A promise was rejected.');
+    });
+    window.__taShowFatal = show;
+  })();
+</script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

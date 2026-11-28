@@ -1,0 +1,5 @@
+node_modules/
+preview/
+test/_renderer_headless.mjs
+*.log
+.DS_Store

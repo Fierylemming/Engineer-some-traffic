@@ -1,0 +1,43 @@
+{
+  "name": "traffic-architect-coop",
+  "version": "1.0.0",
+  "description": "A road-building traffic game with 4-player online co-op — build the streets, keep the city moving.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "preview": "node test/render-preview.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fierylemming/Engineer-some-traffic.git"
+  },
+  "keywords": [
+    "game",
+    "traffic",
+    "multiplayer",
+    "webgl",
+    "threejs",
+    "city-builder",
+    "websocket"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Fierylemming/Engineer-some-traffic/issues"
+  },
+  "homepage": "https://github.com/Fierylemming/Engineer-some-traffic#readme",
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.1"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  },
+  "private": true
+}
