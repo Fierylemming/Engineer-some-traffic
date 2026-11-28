@@ -80,7 +80,7 @@ export class Renderer {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.gl.shadowMap.enabled = true;
-    this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 1.02;
@@ -884,6 +884,7 @@ export class Renderer {
   }
 
   focusOn(x, z) {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
     this.target.x = x;
     this.target.z = z;
     this._clampTarget();

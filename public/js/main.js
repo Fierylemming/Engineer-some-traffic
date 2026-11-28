@@ -484,8 +484,8 @@ function beginGame(session) {
   input.setEnabled(true);
   ui.setToolActive('road', 2);
   updateRoomInfo();
-  ui.updateHud(session, performance.now() + 999);
-  ui.drawMinimap(session, { target: renderer.target, viewSize: renderer.viewSize, aspect: canvas.clientWidth / canvas.clientHeight }, performance.now() + 999);
+  ui.updateHud(session, performance.now(), true);
+  ui.drawMinimap(session, { target: renderer.target, viewSize: renderer.viewSize, aspect: canvas.clientWidth / canvas.clientHeight }, performance.now(), true);
   canvas.focus?.();
 }
 
@@ -716,6 +716,11 @@ $('btn-lobby-copy').addEventListener('click', copyInvite);
 $('btn-copy').addEventListener('click', copyInvite);
 $('btn-restart').addEventListener('click', restartGame);
 $('btn-gameover-menu').addEventListener('click', backToMenu);
+$('btn-quit').addEventListener('click', () => {
+  ui.hideHelp();
+  input.keys.clear();
+  backToMenu();
+});
 $('btn-resume').addEventListener('click', () => {
   ui.hideHelp();
   input.keys.clear();
@@ -734,7 +739,7 @@ $('lobby-chat-form').addEventListener('submit', (e) => {
 $('lobby-chat-input').addEventListener('keydown', (e) => e.stopPropagation());
 $('minimap').addEventListener('click', (e) => {
   const cell = ui.minimapToCell(e.clientX, e.clientY);
-  renderer.focusOn(cell.x, cell.y);
+  if (cell) renderer.focusOn(cell.x, cell.y);
 });
 
 window.addEventListener('beforeunload', () => {
@@ -820,3 +825,11 @@ function boot() {
 }
 
 boot();
+
+// exposed for debugging from the browser console (and used by the client tests)
+window.__taDebug = {
+  get app() { return app; },
+  renderer,
+  get ui() { return ui; },
+  get input() { return input; },
+};

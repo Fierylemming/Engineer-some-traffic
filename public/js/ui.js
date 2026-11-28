@@ -159,9 +159,9 @@ export class UI {
 
   // ------------------------------------------------------------------ HUD
 
-  updateHud(session, now) {
+  updateHud(session, now, force = false) {
     if (!session) return;
-    if (now - this.lastHudUpdate < 120) return;
+    if (!force && now - this.lastHudUpdate < 120) return;
     this.lastHudUpdate = now;
 
     this.el.money.textContent = session.sandbox && session.money > 900000 ? '∞' : fmtMoney(session.money);
@@ -281,8 +281,9 @@ export class UI {
 
   // --------------------------------------------------------------- minimap
 
-  drawMinimap(session, cam, now) {
-    if (now - this.lastMinimap < 90) return;
+  drawMinimap(session, cam, now, force = false) {
+    if (!session) return;
+    if (!force && now - this.lastMinimap < 90) return;
     this.lastMinimap = now;
     const ctx = this.mmCtx;
     const size = this.el.minimap.width;
@@ -338,8 +339,11 @@ export class UI {
 
   minimapToCell(clientX, clientY) {
     const rect = this.el.minimap.getBoundingClientRect();
+    // a collapsed element has no meaningful coordinates — never hand NaN to the camera
+    if (!(rect.width > 0) || !(rect.height > 0)) return null;
     const x = ((clientX - rect.left) / rect.width) * GRID;
     const y = ((clientY - rect.top) / rect.height) * GRID;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
     return { x: Math.max(0, Math.min(GRID, x)), y: Math.max(0, Math.min(GRID, y)) };
   }
 

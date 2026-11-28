@@ -14,12 +14,19 @@ export class Net {
     this.attempts = 0;
     this.retryTimer = null;
     this.latency = 0;
+    this._ping = null;
+  }
+
+  _startPing() {
+    if (this._ping) return;
     this._ping = setInterval(() => {
       if (this.open) this.send({ t: 'ping', ts: Date.now() });
     }, 5000);
+    this._ping.unref?.();
   }
 
   connect() {
+    this._startPing();
     if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     if (this.ws && (this.open || this.ws.readyState === WebSocket.CONNECTING)) return;
     this.manual = false;
@@ -85,6 +92,7 @@ export class Net {
     this.manual = true;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
+    if (this._ping) { clearInterval(this._ping); this._ping = null; }
     try { this.ws?.close(); } catch {}
     this.ws = null;
     this.open = false;

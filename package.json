@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-force-exit test/*.test.js",
     "preview": "node test/render-preview.mjs"
   },
   "repository": {
@@ -37,7 +37,8 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "@napi-rs/canvas": "^1.2.1"
+    "@napi-rs/canvas": "^1.2.1",
+    "jsdom": "^31.0.1"
   },
   "private": true
 }

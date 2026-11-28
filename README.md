@@ -72,7 +72,7 @@ Bulldozing refunds 40 %. Traffic lights can be placed on junctions to alternate 
 | **Q / E**                 | Rotate the camera 45°                     |
 | **Space**                 | Pause (host only in multiplayer)          |
 | **+/−**                   | Speed 1× / 2× / 3× (host only online)     |
-| **H** or **?**            | How-to-play overlay                       |
+| **H** or **?**            | How-to-play overlay (also "Leave city")   |
 | **M**                     | Mute                                      |
 | **Enter**                 | Focus chat (multiplayer)                  |
 | **Esc**                   | Close overlays / leave chat               |
@@ -119,7 +119,11 @@ server/
   index.js                       static server + /healthz + /api/rooms + WebSocket /ws
   rooms.js                       RoomManager, Room, tick/patch loop, lobby broadcasts
 test/
-  sim.test.js, mp.test.js, client.test.js     14 tests
+  sim.test.js                    simulation rules and throughput
+  mp.test.js                     websocket protocol against a real server
+  client.test.js                 session and interpolation units
+  client-boot.test.js            boots the real client in a simulated browser
+  helpers/fake-browser.js        jsdom + fake WebGL2 context harness
   render-preview.mjs             headless renderer smoke test (writes PNGs)
 ```
 
@@ -128,13 +132,14 @@ test/
   interpolates.
 - The same `public/shared/*.js` files are imported by the browser (via HTTP) and by Node (via `import`), so
   road costs, speeds and stage rules can't drift between client and server.
-- Rendering uses a single directional light with baked-in vertex colours, instanced meshes for buildings,
-  cars, trees and driveways, and an orthographic camera. No textures, no shadow maps, no external assets.
+- Rendering uses one directional sun with PCF shadows plus baked-in vertex colours, instanced meshes for
+  buildings, cars, trees and driveways, and an orthographic camera. The only texture is a small
+  canvas-drawn facade, so there are no external assets to load.
 
 ## Tests
 
 ```
-npm test            # 14 tests: simulation, multiplayer protocol, client sessions
+npm test            # 18 tests: simulation, protocol, sessions, and a booted client
 npm run preview     # headless render of the city → preview/*.png
 ```
 
@@ -142,6 +147,15 @@ npm run preview     # headless render of the city → preview/*.png
 performance, gridlock game over, stage unlocks), the multiplayer server (lobby creation, joining, starting,
 patch contents, action validation, host-only controls) and the client sessions (solo build/pay/restart,
 patch application, interpolation, action forwarding).
+
+`test/client-boot.test.js` goes further: it boots the **real** `public/js/main.js` inside jsdom with a fake
+WebGL2 context (see `test/helpers/fake-browser.js`) and plays the game — starting a solo city, dragging roads
+with pointer events, checking the HUD numbers move, bulldozing, switching tools, wheel-zoom/rotate/minimap,
+the locked-road toast, pause, help, quit-to-menu, game over and restart, a minute of real-time simulation
+without an exception, and a full multiplayer round trip against a spawned server: create lobby → code →
+second player joins → roster updates → start → patches → the friend's road appears → chat → a dropped
+socket shows the reconnect overlay and reclaims the same seat. That's how client-side runtime errors get
+caught without a browser in CI.
 
 `npm run preview` boots `Renderer` against a fake DOM with `@napi-rs/canvas` and a small z-buffer
 rasteriser, then writes `preview/city-overview.png`, `city-closeup.png`, `city-rotated.png` and `start.png`.
