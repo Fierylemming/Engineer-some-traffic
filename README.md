@@ -94,8 +94,8 @@ Click the minimap to jump the camera somewhere else.
 Under the hood the server owns the simulation (`server/rooms.js`), ticks it at 30 Hz, and sends a 10 Hz
 patch (money, stage, deliveries, car positions, plus changed road/building/light cells). Clients interpolate
 cars between patches and send intents (`action`, `cursor`, `chat`); the server validates every build against
-money, unlock stage, occupancy and pause state, and answers with `actionFailed` plus a toast when a build is
-rejected.
+money, unlock stage and occupancy, and answers with `actionFailed` plus a toast when a build is rejected.
+Building stays allowed while the host has the city paused, so people can plan while it's stopped.
 
 ### Wire protocol (JSON, `t` field)
 
