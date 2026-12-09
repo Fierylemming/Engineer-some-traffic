@@ -40,51 +40,43 @@ _spec.loader.exec_module(bp)
 
 UP = (0, 0, 1)
 
-# One entry per physical part: (file, group, push, mirror, axis).
+# How far each part travels in the exploded view, in the model's own frame:
+#   x = outboard (sign flips automatically for the mirrored copy)
+#   y = forward (negative) / aft (positive)
+#   z = up
 #
-# `push` is how far the part flies out, in mm, along `axis` — the direction in
-# the *model's* frame: x is span, y runs nose (-y) to tail (+y), z is up.
+# These are offsets, not directions pulled out of a formula — and deliberately
+# so. The old version derived travel from a normalised axis, which quietly
+# turned "up" into "away from the camera" and sent the whole drawing off to
+# one side of the page. An offset is a number you can read and check.
 #
-# The axis is what makes this read as an exploded drawing rather than a
-# scatter. Pushing every part away from one common centre does not work on a
-# twin-boom aircraft: the volume centroid sits well aft of the wing, so parts
-# near it are flung sideways and the aeroplane stops looking like an
-# aeroplane. Each part therefore opens along the line an assembler would pull
-# it: the fuselage forward off its wing, the decks up, the outer wing panels
-# outboard, the booms aft, the canopy up and forward.
+# The rule the numbers follow: explode *outward*, away from the aircraft's own
+# centre, so the drawing grows but stays centred. Nothing travels more
+# sideways than it does up, no part moves inboard, and mirror pairs are
+# identical but opposite — that last one is what stops the drift.
 #
-# `mirror` matters more than it looks: half of this pack is exported
-# un-placed, with the left and right file sitting at the *same* coordinates.
-# Left as-is they overlap and the exploded view collapses. The right-hand copy
-# therefore gets mirrored across the aircraft's centreline, which is where it
-# actually sits on the airframe.
-#
-# (The wings and nacelles *are* placed correctly — their two files sit either
-# side of the centreline — so they are not mirrored here.)
+# `place` puts a file that was exported un-placed where it belongs: two servo
+# horns sit at the same coordinates in the pack.
 PARTS_TABLE = [
-    #                        file                          group       push  mirror  axis
-    ('wing L no nacelle.stl',              'wing',      128.0, False, (-1, 0, 0)),
-    ('wing R no nacelle.stl',              'wing',      128.0, False, (1, 0, 0)),
-    ('Plane Fuelslage.stl',                'fuselage',  150.0, False, (0, -1, 0)),
-    ('Cockpit window.stl',                 'canopy',    168.0, False, (0, -0.45, 1)),
-    ('nacelle left.stl',                   'nacelle',   150.0, False, (0, -1, 0.18)),
-    ('Nacelle Right.stl',                  'nacelle',   150.0, False, (0, -1, 0.18)),
-    ('Boom left.stl',                      'boom',      110.0, False, (0, 1, 0)),
-    ('Boom right.stl',                     'boom',      110.0, True,  (0, 1, 0)),
-    ('Vertical stabiliser l.stl',          'fin',        96.0, False, (0, 0.55, 1)),
-    ('Vertical stabiliser r.stl',          'fin',        96.0, True,  (0, 0.55, 1)),
-    ('Horizontal stabiliser.stl',          'tailplane', 168.0, False, (0, 1, 0.55)),
-    ('elavator.stl',                       'elevator',  220.0, False, (0, 1, 0.55)),
-    ('aeileron l.stl',                     'aileron',   168.0, False, (-0.35, 0.3, 1)),
-    ('aeileron r.stl',                     'aileron',   168.0, True,  (0.35, 0.3, 1)),
-    ('Servo horn aeileron l.stl',          'servo',     200.0, False, (-0.2, 0.4, 1)),
-    ('Servo horn aeileron r.stl',          'servo',     200.0, True,  (0.2, 0.4, 1)),
-    ('Servo horn elevator.stl',            'servo',      96.0, False, (0, 0.7, 1)),
-    # The propellers are not in the pack as files: they only exist inside
-    # Full Plane.stl. So they are cut out of it by position — two discs, one
-    # ahead of each nacelle — and treated like any other part. Without this
-    # the drawing loses the one thing that says "aircraft" fastest.
-    ('*propeller',                        'prop',      210.0, False, (0, -1, 0)),
+    # file                       group     mirror  place (mm)              k, lift (mm)
+    ('wing R no nacelle.stl',    'wing',   False,  None,                    (2.15,   24)),
+    ('wing L no nacelle.stl',    'wing',   False,  None,                    (2.15,   24)),
+    ('aeileron r.stl',           'aileron',True,   None,                    (2.15,   66)),
+    ('aeileron l.stl',           'aileron',False,  None,                    (2.15,   66)),
+    ('Servo horn aeileron r.stl','servo',  True,   None,                    (2.15,   74)),
+    ('Servo horn aeileron l.stl','servo',  False,  None,                    (2.15,   74)),
+    ('Servo horn elevator.stl',  'servo',  False,  (-107.5, 190.0, 122.0),  (2.15,   60)),
+    ('Nacelle Right.stl',        'nacelle',False,  None,                    (2.15,   16)),
+    ('nacelle left.stl',         'nacelle',False,  None,                    (2.15,   16)),
+    ('*propeller',               'prop',   False,  None,                    (2.35,    0)),
+    ('Plane Fuelslage.stl',      'fuselage',False, None,                    None),
+    ('Cockpit window.stl',       'canopy', False,  None,                    (1.30,  130)),
+    ('Boom right.stl',           'boom',   True,   None,                    (2.15,   30)),
+    ('Boom left.stl',            'boom',   False,  None,                    (2.15,   30)),
+    ('Vertical stabiliser r.stl','fin',    True,   None,                    (2.15,   58)),
+    ('Vertical stabiliser l.stl','fin',    False,  None,                    (2.15,   58)),
+    ('Horizontal stabiliser.stl','tailplane',False,None,                    (2.15,   30)),
+    ('elavator.stl',             'elevator',False, None,                    (2.15,   52)),
 ]
 
 LEADER_GAP = 22.0  # mm of bare space at the inboard end of a leader
@@ -124,29 +116,40 @@ def propellers(whole):
 
 
 def load():
-    """Every part as its own mesh, plus the aircraft they assemble into."""
+    """Every part as its own mesh, plus a pair of positions in the model frame.
+
+    Returns ``[(group, mesh, home_mm, dest_mm_or_None)]``. `home` is where the
+    part sits on the aircraft; `dest` is where it sits once fully exploded.
+    The fuselage is the datum and comes back with `dest=None`: it does not
+    move, so the rest of the drawing opens away from a fixed reference.
+    """
     whole = bp.prepare(os.path.join(PARTS, 'Full Plane.stl'))
-    # The centreline is the mid-point of the assembled aircraft's span.
     centre_x = float(whole.bounds.sum(axis=0)[0]) / 2.0
     parts = []
-    for name, group, push, mirrored, axis in PARTS_TABLE:
-        # A part mirrored across x has its x component of travel flipped too,
-        # or the right-hand copy would open the same way as the left.
-        v = np.array(axis, float)
-        if mirrored:
-            v[0] = -v[0]
-        v /= np.linalg.norm(v)
+
+    for name, group, mirrored, place, offset in PARTS_TABLE:
         if name == '*propeller':
-            for disc in propellers(whole):
-                parts.append((group, push, disc, v))
+            discs = sorted(propellers(whole), key=lambda m: m.bounds.mean(axis=0)[0])
+            for i, disc in enumerate(discs):
+                # A prop is on the wing axis, so it only travels forward; the
+                # outboard component is zero and needs no mirroring.
+                parts.append((group, disc, disc.bounds.mean(axis=0), offset))
             continue
+
         path = os.path.join(PARTS, name)
         if not os.path.exists(path):
             sys.exit(f'missing part: {path}')
         mesh = bp.prepare(path)
         if mirrored:
             mesh = mirror_x(mesh, centre_x)
-        parts.append((group, push, mesh, v))
+        if place is not None:
+            mesh.apply_translation(np.array(place, float) - mesh.bounds.mean(axis=0))
+
+        home = mesh.bounds.mean(axis=0)
+        if offset is None:
+            parts.append((group, mesh, home, None))
+            continue
+        parts.append((group, mesh, home, offset))
     return parts, whole
 
 
@@ -169,7 +172,7 @@ def main():
     # Each part is its own drawing. The assembled sheet is those drawings
     # composed — not one merged mesh inked as a single surface — so every part
     # carries its full line art whether or not it is hidden outboard.
-    sheet = [(group, mesh, push, axis) for group, push, mesh, axis in parts]
+    sheet = [(group, mesh, home, dest) for group, mesh, home, dest in parts]
 
     assembled_svg = os.path.join(PROOF, 'assembled.svg')
     # The two sheets are framed separately on purpose: the assembled view

@@ -436,7 +436,8 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
                  cross_cull=True, fit_tight=True):
     """A sheet of parts, each drawn complete, assembled or opened out.
 
-    `parts` is ``[(label, mesh, push_mm, axis)]``. Each part becomes one ``<g>``
+    `parts` is ``[(label, mesh, home_mm, offset_screen)]``. Each part becomes
+    one ``<g>``
     holding its own outline, creases and form lines, tagged with the travel
     vector that separates it. `explode` bakes a position; the page can also
     animate between them by setting the group transform, because every part
@@ -460,38 +461,59 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
     hi0 = np.vstack([v[:, :2] for v in proj]).max(axis=0)
     cx, cy = (lo0 + hi0) / 2
 
-    # Each part travels along its own axis, given in the model's frame and
-    # rotated into view. Doing it per part is the difference between an
-    # exploded drawing and a scatter: a common centre flings whichever parts
-    # happen to sit near it sideways.
-    homes_mm = np.array([v[:, :2].mean(axis=0) for v in proj])
-    offs_mm = []
-    for (label, _, push, axis), home in zip(parts, homes_mm):
-        if not push:
-            offs_mm.append(np.zeros(2))
-            continue
-        d = (np.asarray(axis, float) @ rot.T)[:2]
-        n = float(np.linalg.norm(d))
-        offs_mm.append((d / n * push * travel) if n > 1e-6 else np.zeros(2))
-    offs_mm = np.array(offs_mm)
-
-    def span_at(k):
+    def span_at(k, offs):
         los, his = [], []
-        for v, off in zip(proj, offs_mm * k):
+        for v, off in zip(proj, offs * k):
             los.append(v[:, :2].min(axis=0) + off)
             his.append(v[:, :2].max(axis=0) + off)
         lo, hi = np.array(los).min(axis=0), np.array(his).max(axis=0)
         return lo, hi, max(hi[0] - lo[0], (hi[1] - lo[1]) * aspect) or 1.0
 
-    lo_open, hi_open, span_open = span_at(1.0)
-    _, _, span_tight = span_at(0.0)
+    # Travel is described per part, on the page: each part keeps its drawn
+    # position as the reference, moves radially away from the fuselage centre
+    # by (k-1) times its own distance, then lifts by `lift`. Doing this in
+    # view space is the whole point. Earlier versions rotated a model-frame
+    # direction through the camera, which turned "up" into "away from the
+    # viewer" and slid the whole drawing off to one side; here a mirror pair
+    # is symmetric because its homes are, and nothing can drift.
+    #
+    # Distances are page millimetres, so they depend on the scale — and the
+    # framing depends on the opened-out size. The two are settled by a few
+    # fixed-point passes, which converge immediately for these numbers.
+    span_closed = max(hi0[0] - lo0[0], (hi0[1] - lo0[1]) * aspect) or 1.0
+    scale = W * (1 - 2 * margin) / span_closed / fit
+    fx, fy = cx, cy
 
-    # Frame on the *assembled* aircraft, so the default view fills the plate.
-    # The opened-out drawing is kept on the same paper by zooming the whole
-    # rig out as the slider opens — the page does that with `data-zoom`, and
-    # the parts themselves only ever translate.
-    scale = W * (1 - 2 * margin) / (span_tight if fit_tight else span_open) / fit
-    frame = (cx, cy, scale, W, H)
+    # Worked out in *view* space — x right, y up — and converted to page
+    # coordinates exactly once, at the end. Mixing the two is what put earlier
+    # versions off centre.
+    centre = np.vstack([v[:, :2].mean(axis=0) for v in proj]) - [cx, cy]
+    for _ in range(6):
+        rel = centre * scale
+        off_view = np.array([
+            np.zeros(2) if rule is None
+            else rel[i] * (float(rule[0]) - 1.0) + np.array([0.0, float(rule[1])])
+            for i, (_, _, _, rule) in enumerate(parts)]) * travel
+        los = [v[:, :2].min(axis=0) + o for v, o in zip(proj, off_view)]
+        his = [v[:, :2].max(axis=0) + o for v, o in zip(proj, off_view)]
+        lo_a, hi_a = np.array(los).min(axis=0), np.array(his).max(axis=0)
+        # Centre on the drawing actually being drawn: the closed aircraft for
+        # the assembled view, the opened-out one for the proof, so neither
+        # rides high on the paper.
+        fx, fy = (cx, cy) if fit_tight else ((lo_a + hi_a) / 2)
+        span = max(hi_a[0] - lo_a[0], (hi_a[1] - lo_a[1]) * aspect) or 1.0
+        scale = W * (1 - 2 * margin) / span / fit
+
+    _, _, span_tight = span_at(0.0, off_view)
+    _, _, span_open = span_at(1.0, off_view)
+    if fit_tight:
+        scale = W * (1 - 2 * margin) / span_tight / fit
+        fx, fy = cx, cy
+
+    # View space is y-up; the page is y-down.
+    offs_mm = off_view * np.array([1.0, -1.0])
+
+    frame = (fx, fy, scale, W, H)
 
     b = buf / W
     width, height = int(buf * aspect), int(buf)
@@ -500,7 +522,7 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
                      region_share=region_share)
            for m in prepared]
 
-    offsets = offs_mm * scale
+    offsets = offs_mm
 
     # One combined buffer for cross-part occlusion; each part already has its
     # own, taken inside _ink_part.
@@ -521,7 +543,7 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
 
     groups, leaders = [], []
     t = float(explode)
-    for i, ((label, _, push, axis), g, off) in enumerate(zip(parts, geo, offsets)):
+    for i, ((label, _, home, dest), g, off) in enumerate(zip(parts, geo, offsets)):
         kept = _cull_part(g, off, hidden_at, i) if cross_cull else \
             [(x0, y0, x1, y1, kind) for x0, y0, z0, x1, y1, z1, kind in g['runs']]
         crease = ''.join(f'M{x0:.1f} {y0:.1f}L{x1:.1f} {y1:.1f}'
@@ -541,7 +563,7 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
             f'vector-effect="non-scaling-stroke"/>'
             f'<path class="plane-ink" d="{crease}" stroke="{ink}" '
             f'stroke-width="{stroke}" vector-effect="non-scaling-stroke"/></g>')
-        if guides and push and float(np.linalg.norm(off)) > 1.0:
+        if guides and dest is not None and float(np.linalg.norm(off)) > 1.0:
             hx, hy = g['home']
             leaders.append(
                 f'<path class="plane-leader" data-hx="{hx:.2f}" data-hy="{hy:.2f}" '
