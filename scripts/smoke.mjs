@@ -129,6 +129,7 @@ window.console = console;
 
 /* ---- run the app ---- */
 const { init } = await import('../src/app.js');
+const { engine } = await import('animejs');
 const api = init();
 
 /* ---- assertions ---- */
@@ -293,6 +294,22 @@ check('brand + capability gear paths injected', () => {
 check('nav targets exist in the document', () => {
   const hrefs = [...document.querySelectorAll('.nav a')].map((a) => a.getAttribute('href'));
   return hrefs.every((h) => document.querySelector(h)) ? hrefs.join(' ') : false;
+});
+
+check('intro animations actually finish (counters, headline)', () => {
+  // Pump the engine clock forward rather than trusting the first frame: a
+  // crawler's snapshot otherwise catches counters at "00" and looks broken.
+  const counters = [...document.querySelectorAll('[data-count]')];
+  const before = counters.map((c) => c.textContent);
+  engine.update(performance.now() + 3200);
+  const after = counters.map((c) => c.textContent);
+  const targets = counters.map((c) => Number(c.dataset.count));
+  const settled = counters.every((c, i) => Number(after[i]) === targets[i]);
+  const chars = [...document.querySelectorAll('.hero__line [data-char]')];
+  const invisible = chars.filter((c) => c.style.opacity !== '' && Number(c.style.opacity) < 0.99).length;
+  return settled && invisible === 0
+    ? `${before.join('/')} → ${after.join('/')}, ${chars.length} chars revealed`
+    : `counters ${after.join('/')} (want ${targets.join('/')}), ${invisible} chars still hidden`;
 });
 
 check('no console errors during boot', () => {
