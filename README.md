@@ -99,9 +99,34 @@ artifacts/               rendered PNG/SVG previews of the drawings
 
 ## Deploying
 
-`npm run build` emits a fully static `dist/` (relative asset paths, so it works
-from a subdirectory too). Drop it on Netlify, Vercel, Cloudflare Pages or GitHub
-Pages.
+### GitHub Pages (free hosting, automated)
+
+`.github/workflows/deploy.yml` builds the site and publishes it on every push to
+`main`. It runs the meshing and DOM checks first, so a broken gear train cannot
+reach production.
+
+**One-time switch** — set the Pages source to GitHub Actions, once per repo:
+
+```bash
+gh api -X POST repos/Fierylemming/Engineer-some-traffic/pages -f build_type=workflow
+```
+
+Or in the browser: **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+After that, the site appears at:
+
+**https://fierylemming.github.io/Engineer-some-traffic/**
+
+Push to `main` (or run the workflow manually from the Actions tab) to deploy. The
+first run after enabling Pages takes a minute; the URL goes live when the deploy
+job finishes.
+
+`vite.config.js` sets `base: './'`, so the same build works under the project
+subpath and on a custom domain without changes.
+
+### Anywhere else
+
+`npm run build` emits a fully static `dist/` — drop it on Netlify, Vercel,
+Cloudflare Pages, or any static host.
 
 ## Verified, not vibed
 
