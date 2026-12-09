@@ -1,0 +1,28 @@
+{
+  "name": "engineering-portfolio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Mechanical-themed engineering portfolio \u2014 gear train hero, exploded project schematics, anime.js driven motion.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "check": "npm run check:mesh && npm run check:smoke && npm run build && npm run check:bundle",
+    "check:mesh": "node scripts/check-mesh.mjs",
+    "check:smoke": "node scripts/smoke.mjs",
+    "art": "node scripts/preview-projects.mjs && node scripts/preview-hero.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "animejs": "^5.0.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "vite": "^8.4.2"
+  }
+}
