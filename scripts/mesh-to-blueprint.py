@@ -316,7 +316,7 @@ def _silhouette_path(depth, b, eps=1.2):
     return ''.join(parts)
 
 
-def visible_runs(px, py, pz, edges, depth, tol, samples=9, min_len=2.0):
+def visible_runs(px, py, pz, edges, depth, tol, samples=9, min_len=2.0, with_depth=False):
     """Split each edge into the stretches the z-buffer says are in front."""
     runs = []
     for a, b, kind in edges:
@@ -329,10 +329,16 @@ def visible_runs(px, py, pz, edges, depth, tol, samples=9, min_len=2.0):
             if ok and start is None:
                 start = i
             elif not ok and start is not None:
-                runs.append((xs[start], ys[start], xs[i - 1], ys[i - 1], kind))
+                runs.append((xs[start], ys[start], zs[start],
+                             xs[i - 1], ys[i - 1], zs[i - 1], kind) if with_depth
+                            else (xs[start], ys[start], xs[i - 1], ys[i - 1], kind))
                 start = None
         if start is not None:
-            runs.append((xs[start], ys[start], xs[-1], ys[-1], kind))
+            runs.append((xs[start], ys[start], zs[start],
+                         xs[-1], ys[-1], zs[-1], kind) if with_depth
+                        else (xs[start], ys[start], xs[-1], ys[-1], kind))
+    if with_depth:
+        return [r for r in runs if math.hypot(r[3] - r[0], r[4] - r[1]) >= min_len]
     return [r for r in runs if math.hypot(r[2] - r[0], r[3] - r[1]) >= min_len]
 
 
@@ -350,81 +356,209 @@ def prepare(path_or_mesh):
     return m
 
 
-def render(path_or_mesh, out_svg, *, size=1000, azimuth=200, elevation=26,
-           up=(0, 0, 1), crease_deg=22, form_deg=8.0, smooth_deg=10,
-           stroke=1.05, form_width=0.55, form_opacity=0.4,
-           margin=0.055, ink='#eef4fb', paper=None, buf=1500, region_share=1e-4,
-           samples=9, min_len=2.2, leaders=(), leader_opacity=0.45,
-           leader_dash='4 5', view=None, centre=True,
-           solid=None, outline=True, silhouette=False, sil_eps=1.6, cull=True,
-           aspect=1.0):
+def _ink_part(mesh, rot, frame, b, width, height, *, smooth_deg, crease_deg,
+              form_deg, region_share, sil_eps=1.6, samples=9, min_len=2.2):
+    """One part, inked as a complete drawing of itself.
 
-    mesh = prepare(path_or_mesh)
+    Three things make a part read as a finished drawing rather than a sketch
+    of its edges:
+
+    * its own outline, traced from its own depth buffer — the silhouette that
+      stops a fuselage looking hollow;
+    * creases, culled against that same buffer, so the far side of a part is
+      never inked;
+    * gentler form lines for the curvature in between.
+
+    Because every test is against the part's *own* buffer, a part never has
+    to know what else is on the sheet. That is what lets the caller compose
+    them into an assembly without any of them dissolving into the others.
+    """
+    cx, cy, scale, W, H = frame
+    v = mesh.vertices @ rot.T
     region, rn, _ = merge_coplanar(mesh, smooth_deg=smooth_deg)
     region, rn, kept = prune_regions(mesh, region, rn, min_share=region_share)
-
-    rot = view or view_rotation(azimuth, elevation, up)
-    v = mesh.vertices @ rot.T
-    rnv = rn @ rot.T
-
-    # The sheet is landscape, so the frame is too: a square viewBox around a
-    # 534 mm wingspan leaves half the paper empty.
-    W, H = size * aspect, size
-
-    lo, hi = v[:, :2].min(axis=0), v[:, :2].max(axis=0)
-    cx, cy = ((lo + hi) / 2) if centre else (0.0, 0.0)
-    span = max(hi[0] - lo[0], (hi[1] - lo[1]) * aspect) or 1.0
-    scale = W * (1 - 2 * margin) / span
 
     px = (v[:, 0] - cx) * scale + W / 2
     py = H / 2 - (v[:, 1] - cy) * scale
     pz = -v[:, 2] * scale
 
-    b = buf / W
-    depth = depth_buffer(px * b, py * b, pz * b, mesh.faces,
-                         int(buf * aspect), int(buf))
-
-    edges = feature_edges(mesh, region, rnv, mesh.face_normals @ rot.T,
+    edges = feature_edges(mesh, region, rn @ rot.T, mesh.face_normals @ rot.T,
                           crease_deg, form_deg=form_deg)
-    if cull:
-        runs = visible_runs(px * b, py * b, pz * b, edges, depth,
-                            tol=max(1.5, 1.6 * b), samples=samples,
-                            min_len=min_len * b)
-    else:
-        runs = [(px[a] * b, py[a] * b, px[q] * b, py[q] * b, k) for a, q, k in edges]
+    depth = depth_buffer(px * b, py * b, pz * b, mesh.faces, width, height)
+    runs = visible_runs(px * b, py * b, pz * b, edges, depth,
+                        tol=max(1.6, 1.6 * b), samples=samples,
+                        min_len=min_len * b, with_depth=True)
+    shape = _silhouette_path(depth, b, eps=sil_eps)
 
-    body = ''
-    if solid or silhouette:
-        shape = _silhouette_path(depth, b, eps=sil_eps)
-        body = (f'<path d="{shape}" fill="{solid or "none"}" stroke="{ink}" '
-                f'stroke-width="{stroke * 1.15:.2f}" stroke-opacity="0.92"/>')
+    centre = v[:, :2].mean(axis=0)
+    return {'shape': shape,
+            'runs': [(x0 / b, y0 / b, z0 / b, x1 / b, y1 / b, z1 / b, kind)
+                     for x0, y0, z0, x1, y1, z1, kind in runs],
+            'kept': kept,
+            'home': np.array([(centre[0] - cx) * scale + W / 2,
+                              H / 2 - (centre[1] - cy) * scale]),
+            'faces': mesh.faces, 'px': px, 'py': py, 'pz': pz}
 
-    def path_for(kind):
-        return ''.join(f'M{x0/b:.1f} {y0/b:.1f}L{x1/b:.1f} {y1/b:.1f}'
-                       for x0, y0, x1, y1, k in runs if k == kind)
 
-    lead = []
-    for p0, p1 in leaders:
-        a = np.asarray(p0, float) @ rot.T
-        bb = np.asarray(p1, float) @ rot.T
-        lead.append(
-            f'M{(a[0]-cx)*scale+size/2:.1f} {size/2-(a[1]-cy)*scale:.1f}'
-            f'L{(bb[0]-cx)*scale+size/2:.1f} {size/2-(bb[1]-cy)*scale:.1f}')
+def _cull_part(part, offset, hidden_at, index):
+    """Drop the stretches of a part's ink that another part covers.
 
+    Visibility inside the part is already settled; this only asks whether
+    something else is in front. Sampling happens at the part's *moved*
+    position, but the run is returned unhifted — the caller puts the whole
+    part under one transform, so the layer can slide without redrawing.
+    """
+    out = []
+    for x0, y0, z0, x1, y1, z1, kind in part['runs']:
+        n = max(2, min(28, int(np.hypot(x1 - x0, y1 - y0) / 4) + 2))
+        xs = np.linspace(x0, x1, n)
+        ys = np.linspace(y0, y1, n)
+        zs = np.linspace(z0, z1, n)
+        hidden = hidden_at(xs + offset[0], ys + offset[1], zs, index)
+        start = None
+        for i, h in enumerate(hidden):
+            if not h and start is None:
+                start = i
+            elif h and start is not None:
+                out.append((xs[start], ys[start], xs[i - 1], ys[i - 1], kind))
+                start = None
+        if start is not None:
+            out.append((xs[start], ys[start], xs[-1], ys[-1], kind))
+    return out
+
+
+def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
+                 elevation=30, up=(0, 0, 1), crease_deg=14, form_deg=6.0,
+                 smooth_deg=6, stroke=1.15, form_width=0.6, form_opacity=0.42,
+                 outline_opacity=0.95, margin=0.06, ink='#eef4fb', paper=None,
+                 buf=1400, region_share=1e-4, travel=0.55, guides=True,
+                 guide_alpha=0.34, guide_dash='3 5', fit=1.0, explode=0.0,
+                 cross_cull=True, fit_tight=True):
+    """A sheet of parts, each drawn complete, assembled or opened out.
+
+    `parts` is ``[(label, mesh, push_mm)]``. Each part becomes one ``<g>``
+    holding its own outline, creases and form lines, tagged with the travel
+    vector that separates it. `explode` bakes a position; the page can also
+    animate between them by setting the group transform, because every part
+    is self-contained ink — nothing has to be recomputed to open the drawing.
+
+    Two goals pull against each other here, so both culling passes are needed:
+    per-part culling (against its own buffer) keeps each drawing complete,
+    while the cross-part pass stops the assembly looking like a wireframe of
+    every component layered on top of every other.
+    """
+    rot = view_rotation(azimuth, elevation, up)
+    prepared = [prepare(m) for _, m, _ in parts]
+    W, H = size * aspect, size
+
+    # Two framing problems at once: the assembled aircraft wants to fill the
+    # plate, and the opened-out one wants to stay on it. Both are measured in
+    # millimetres first, so the offsets do not depend on the scale they are
+    # about to be drawn at.
+    proj = [m.vertices @ rot.T for m in prepared]
+    lo0 = np.vstack([v[:, :2] for v in proj]).min(axis=0)
+    hi0 = np.vstack([v[:, :2] for v in proj]).max(axis=0)
+    cx, cy = (lo0 + hi0) / 2
+
+    homes_mm = np.array([v[:, :2].mean(axis=0) for v in proj])
+    mid = homes_mm.mean(axis=0)
+    offs_mm = []
+    for (label, _, push), home in zip(parts, homes_mm):
+        d = home - mid
+        n = float(np.linalg.norm(d))
+        offs_mm.append((d / n * push * travel) if (push and n > 1e-6) else np.zeros(2))
+    offs_mm = np.array(offs_mm)
+
+    def span_at(k):
+        los, his = [], []
+        for v, off in zip(proj, offs_mm * k):
+            los.append(v[:, :2].min(axis=0) + off)
+            his.append(v[:, :2].max(axis=0) + off)
+        lo, hi = np.array(los).min(axis=0), np.array(his).max(axis=0)
+        return lo, hi, max(hi[0] - lo[0], (hi[1] - lo[1]) * aspect) or 1.0
+
+    lo_open, hi_open, span_open = span_at(1.0)
+    _, _, span_tight = span_at(0.0)
+
+    # Frame on the *assembled* aircraft, so the default view fills the plate.
+    # The opened-out drawing is kept on the same paper by zooming the whole
+    # rig out as the slider opens — the page does that with `data-zoom`, and
+    # the parts themselves only ever translate.
+    scale = W * (1 - 2 * margin) / (span_tight if fit_tight else span_open) / fit
+    frame = (cx, cy, scale, W, H)
+
+    b = buf / W
+    width, height = int(buf * aspect), int(buf)
+    geo = [_ink_part(m, rot, frame, b, width, height, smooth_deg=smooth_deg,
+                     crease_deg=crease_deg, form_deg=form_deg,
+                     region_share=region_share)
+           for m in prepared]
+
+    offsets = offs_mm * scale
+
+    # One combined buffer for cross-part occlusion; each part already has its
+    # own, taken inside _ink_part.
+    depth = np.full((height, width), np.inf, dtype=np.float32)
+    owner = np.full((height, width), -1, dtype=np.int16)
+    for i, (g, off) in enumerate(zip(geo, offsets)):
+        d = depth_buffer(g['px'] * b + off[0] * b, g['py'] * b + off[1] * b,
+                         g['pz'] * b, g['faces'], width, height)
+        closer = d < depth
+        depth[closer] = d[closer].astype(np.float32)
+        owner[closer] = i
+
+    def hidden_at(xs, ys, zs, index):
+        """True where a *different* part is nearer the camera than this ink."""
+        bx = np.clip((xs * b).astype(int), 0, width - 1)
+        by = np.clip((ys * b).astype(int), 0, height - 1)
+        return (owner[by, bx] != index) & (depth[by, bx] < zs * b - 2.6 * b)
+
+    groups, leaders = [], []
+    t = float(explode)
+    for i, ((label, _, push), g, off) in enumerate(zip(parts, geo, offsets)):
+        kept = _cull_part(g, off, hidden_at, i) if cross_cull else \
+            [(x0, y0, x1, y1, kind) for x0, y0, z0, x1, y1, z1, kind in g['runs']]
+        crease = ''.join(f'M{x0:.1f} {y0:.1f}L{x1:.1f} {y1:.1f}'
+                         for x0, y0, x1, y1, kind in kept if kind == 'crease')
+        form = ''.join(f'M{x0:.1f} {y0:.1f}L{x1:.1f} {y1:.1f}'
+                       for x0, y0, x1, y1, kind in kept if kind == 'form')
+        dx, dy = off * t
+        groups.append(
+            f'<g class="plane-part" data-part="{label}" '
+            f'data-dx="{off[0]:.2f}" data-dy="{off[1]:.2f}" '
+            f'transform="translate({dx:.2f} {dy:.2f})">'
+            f'<path class="plane-outline" d="{g["shape"]}" stroke="{ink}" '
+            f'stroke-opacity="{outline_opacity}" stroke-width="{stroke * 1.15:.2f}" '
+            f'vector-effect="non-scaling-stroke"/>'
+            f'<path class="plane-form" d="{form}" stroke="{ink}" '
+            f'stroke-opacity="{form_opacity}" stroke-width="{stroke * form_width:.2f}" '
+            f'vector-effect="non-scaling-stroke"/>'
+            f'<path class="plane-ink" d="{crease}" stroke="{ink}" '
+            f'stroke-width="{stroke}" vector-effect="non-scaling-stroke"/></g>')
+        if guides and push and float(np.linalg.norm(off)) > 1.0:
+            hx, hy = g['home']
+            leaders.append(
+                f'<path class="plane-leader" data-hx="{hx:.2f}" data-hy="{hy:.2f}" '
+                f'data-dx="{off[0]:.2f}" data-dy="{off[1]:.2f}" '
+                f'd="M{hx + dx * 0.62:.1f} {hy + dy * 0.62:.1f}L{hx:.1f} {hy:.1f}" '
+                f'stroke="{ink}" stroke-opacity="{guide_alpha}" '
+                f'stroke-width="{stroke * 0.7:.2f}" stroke-dasharray="{guide_dash}"/>'
+                f'<circle class="plane-seat" cx="{hx:.1f}" cy="{hy:.1f}" r="2.6" '
+                f'fill="none" stroke="{ink}" stroke-opacity="{min(1.0, guide_alpha + 0.3):.2f}" '
+                f'stroke-width="1"/>')
+
+    # How far to zoom the whole rig in when the parts are together, so the
+    # assembled drawing fills the plate instead of sitting small on it.
+    zoom = max(1.0, span_open / span_tight)
+    body = (f'<g class="plane-parts" data-zoom="{zoom:.4f}" '
+            f'data-pivot-x="{W / 2:.1f}" data-pivot-y="{H / 2:.1f}" '
+            'fill="none" stroke-linecap="round" '
+            'stroke-linejoin="round">' + ''.join(groups) +
+            '<g class="plane-leaders">' + ''.join(leaders) + '</g></g>')
     rect = f'<rect width="{W:.0f}" height="{H:.0f}" fill="{paper}"/>' if paper else ''
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" '
-           f'width="{W:.0f}" height="{H:.0f}">{rect}'
-           f'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
-           f'{body}'
-           f'<path d="{"".join(lead)}" stroke="{ink}" stroke-opacity="{leader_opacity}" '
-           f'stroke-width="{stroke*0.8}" stroke-dasharray="{leader_dash}"/>'
-           f'<path d="{path_for("form")}" stroke="{ink}" stroke-opacity="{form_opacity}" '
-           f'stroke-width="{stroke*form_width}"/>'
-           f'<path d="{path_for("crease")}" stroke="{ink}" stroke-width="{stroke}"/>'
-           f'</g></svg>')
+           f'width="{W:.0f}" height="{H:.0f}">{rect}{body}</svg>')
     with open(out_svg, 'w') as fh:
         fh.write(svg)
-    print(f'{out_svg}: tris {len(mesh.faces)} regions {kept} '
-          f'runs {len(runs)} bytes {len(svg)}')
-    return {'svg': svg, 'scale': scale, 'cx': cx, 'cy': cy, 'rot': rot,
-            'regions': kept, 'runs': len(runs)}
+    print(f'{out_svg}: parts {len(geo)} leaders {len(leaders)} bytes {len(svg)}')
+    return {'svg': svg, 'parts': len(geo)}

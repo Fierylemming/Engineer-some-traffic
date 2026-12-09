@@ -82,22 +82,28 @@
 
             <p class="project__subtitle" id="plane-subtitle"></p>
 
-            <!-- The drawing is the hero: assembled by default, exploded on demand. -->
+            <!-- The drawing is the hero, and it opens out: every part is its
+                 own group, so the slider moves them rather than swapping art. -->
             <figure class="drawing-frame">
               <div class="drawing-frame__stage" id="plane-stage"></div>
               <figcaption class="drawing-frame__foot">
                 <span class="drawing-frame__caption" id="plane-caption"></span>
-                <div class="drawing-toggle" role="group" aria-label="Drawing view">
-                  <button type="button" class="drawing-toggle__btn is-active" data-view="assembled" aria-pressed="true">
-                    Assembled
-                  </button>
-                  <button type="button" class="drawing-toggle__btn" data-view="exploded" aria-pressed="false">
-                    Exploded
-                  </button>
+                <div class="explode" id="plane-explode">
+                  <label class="explode__label" for="plane-explode-input">Exploded</label>
+                  <input
+                    class="explode__input"
+                    id="plane-explode-input"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="0"
+                    aria-describedby="plane-caption"
+                  />
+                  <output class="explode__value" id="plane-explode-value" for="plane-explode-input">0%</output>
                 </div>
               </figcaption>
             </figure>
-            </div>
 
             <div class="project__body">
               <div class="project__notes" id="plane-notes"></div>

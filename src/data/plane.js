@@ -16,19 +16,22 @@ export const plane = {
   subtitle: 'Remote-piloted camera platform · 1:1',
   year: '2026',
 
-  /** Shown first. The exploded view is a secondary drawing. */
-  drawings: {
-    assembled: {
-      label: 'Assembled',
-      caption: 'General arrangement — three-quarter view, orthographic.',
-      svg: assembled,
-    },
-    exploded: {
-      label: 'Exploded',
-      caption:
-        'Components separated along their assembly axes. Dashed leaders run back to each part’s seated position.',
-      svg: exploded,
-    },
+  /**
+   * One drawing, not two. Every part is its own group with a travel vector,
+   * so the sheet opens out by moving those groups — no second set of paths,
+   * and the drawing at "assembled" is genuinely every part in place.
+   *
+   * `exploded` is kept only as a reference for the proofs in artifacts/.
+   */
+  drawing: {
+    svg: assembled,
+    caption: 'General arrangement — three-quarter view, orthographic.',
+    /** Written per slider position, so the label is never a lie. */
+    states: [
+      { at: 0.0, label: 'Assembled — every part in position.' },
+      { at: 0.45, label: 'Opening out along each part’s assembly axis.' },
+      { at: 0.999, label: 'Fully separated. Dashed leaders run back to each part’s seat.' },
+    ],
   },
 
   notes: [
