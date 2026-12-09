@@ -267,22 +267,11 @@ sectionHead(3, 'Drawing notes');
   y = Math.max(ny, sy) + clamp(34, 5.5, 60) * 0.4;
 }
 
-/* ----------------------------------------------------------------- contact */
-sectionHead(4, 'Contact');
-{
-  const mailSize = clamp(22, 3.6, 46);
-  y += mailSize * 0.78;
-  text(contentLeft, y, 'hello@example.com', { font: T.display, size: mailSize, fill: INK });
-  text(contentRight, y - 4, 'LINKEDIN      GITHUB      CV (PDF)', { font: T.mono, size: 10.5, fill: ink(0.52), anchor: 'end', spacing: 2.4 });
-  y += mallocFix(mailSize);
-}
-
-function mallocFix(mailSize) {
-  return mailSize * 0.3 + clamp(34, 5.5, 60) * 0.5;
-}
+/* The contact section was removed from the sheet. */
 
 /* ------------------------------------------------------------------ footer */
 {
+  y += clamp(34, 5.5, 60) * 0.6;
   rule(contentLeft, y, contentRight, 0.7, 1.5);
   y += 16;
   text(contentLeft, y, '[YOUR NAME] · PORTFOLIO · SHEET 01', { font: T.mono, size: 9.5, fill: ink(0.34), spacing: 1.8 });
@@ -332,11 +321,6 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${VW}" height="${SHE
   </g>
 
   ${parts.join('\n  ')}
-
-  <!-- sheet frame -->
-  <rect x="${FRAME * 0.5}" y="${FRAME * 0.5}" width="${VW - FRAME - RAIL}" height="${SHEET_H - FRAME}" fill="none" stroke="${ink(0.34)}"/>
-  <path d="M ${FRAME * 0.5} ${FRAME * 0.5 + 16} L ${FRAME * 0.5} ${FRAME * 0.5} L ${FRAME * 0.5 + 16} ${FRAME * 0.5}" fill="none" stroke="${ink(0.7)}"/>
-  <path d="M ${VW - RAIL - FRAME * 0.5} ${SHEET_H - FRAME * 0.5 - 16} L ${VW - RAIL - FRAME * 0.5} ${SHEET_H - FRAME * 0.5} L ${VW - RAIL - FRAME * 0.5 - 16} ${SHEET_H - FRAME * 0.5}" fill="none" stroke="${ink(0.7)}"/>
 
   <!-- where a 900px-tall viewport ends; annotation, not part of the page -->
   <line x1="0" y1="${foldY}" x2="14" y2="${foldY}" stroke="#ff9f6e" stroke-opacity="0.9" stroke-width="2"/>

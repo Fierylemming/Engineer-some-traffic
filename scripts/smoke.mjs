@@ -4,7 +4,7 @@
  * Boots the real app against the real index.html in jsdom and asserts the
  * behaviour that matters for this design:
  *
- *   1. The sheet renders: title block, project index, notes, contact.
+ *   1. The sheet renders: title block, project index, notes.
  *   2. The rack is built as a real toothed bar with a meshing pinion.
  *   3. The gear ROLLS: dragging it moves the page, and its rotation always
  *      matches its travel (travel / pitchRadius) — it can never slip.
@@ -166,9 +166,8 @@ check('sheet structure rendered', () => {
     hero: !!document.querySelector('.hero__title'),
     index: document.querySelectorAll('.index__row').length,
     notes: document.querySelectorAll('.notes p').length,
-    contact: !!document.querySelector('.contact__mail'),
   };
-  return parts.title && parts.hero && parts.index >= 3 && parts.notes >= 1 && parts.contact
+  return parts.title && parts.hero && parts.index >= 3 && parts.notes >= 1
     ? `${parts.index} projects, ${parts.notes} note paragraphs`
     : false;
 });

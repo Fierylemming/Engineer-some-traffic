@@ -122,7 +122,9 @@ button:focus-visible {
 }
 
 /* ==========================================================================
-   THE SHEET — a printed frame inset from the viewport edge
+   THE SHEET
+   No printed border: the frame was fixed to the viewport, so it cut across the
+   text as the page scrolled. The blueprint reads as a continuous sheet now.
    ========================================================================== */
 
 .sheet {
@@ -130,39 +132,6 @@ button:focus-visible {
   z-index: 1;
   min-height: 100vh;
   padding: var(--frame) calc(var(--rail) + var(--frame)) calc(var(--frame) * 1.2) var(--frame);
-}
-
-.sheet__frame {
-  position: fixed;
-  inset: calc(var(--frame) * 0.5);
-  right: calc(var(--rail) + var(--frame) * 0.5);
-  border: 1px solid var(--ink-34);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Corner registration marks on the frame. */
-.sheet__frame::before,
-.sheet__frame::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--ink-70);
-}
-
-.sheet__frame::before {
-  top: -1px;
-  left: -1px;
-  border-right: 0;
-  border-bottom: 0;
-}
-
-.sheet__frame::after {
-  bottom: -1px;
-  right: -1px;
-  border-left: 0;
-  border-top: 0;
 }
 
 .sheet__inner {
@@ -507,60 +476,6 @@ button:focus-visible {
 }
 
 /* ==========================================================================
-   CONTACT
-   ========================================================================== */
-
-.contact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 18px 32px;
-}
-
-.contact__mail {
-  font-family: var(--font-display);
-  font-size: clamp(22px, 3.6vw, 46px);
-  letter-spacing: 0.01em;
-  line-height: 1.1;
-  background-image: linear-gradient(var(--ink), var(--ink));
-  background-repeat: no-repeat;
-  background-size: 0% 2px;
-  background-position: 0 1.1em;
-  transition: background-size 0.5s var(--ease);
-}
-
-.contact__mail:hover,
-.contact__mail:focus-visible {
-  background-size: 100% 2px;
-}
-
-.contact__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-52);
-}
-
-.contact__links a {
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--ink-18);
-  transition: color 0.25s, border-color 0.25s;
-}
-
-.contact__links a:hover {
-  color: var(--ink);
-  border-color: var(--ink-70);
-}
-
-/* ==========================================================================
    FOOTER — the sheet's title block
    ========================================================================== */
 
@@ -813,8 +728,7 @@ body.is-dragging .rack__gear-outline {
   }
 
   .index__row::after,
-  .index__title a,
-  .contact__mail {
+  .index__title a {
     transition-duration: 0.01ms;
   }
 }
