@@ -57,26 +57,100 @@ function renderPlane() {
 
   if (subtitle) subtitle.textContent = plane.subtitle;
 
-  const show = (view) => {
-    const drawing = plane.drawings[view];
-    stage.innerHTML = drawing.svg;
-    const svg = stage.querySelector('svg');
-    if (svg) {
-      svg.setAttribute('aria-label', `${plane.title}, ${view.toLowerCase()} view`);
-      // The drawing carries its own viewBox; let CSS size it.
-      svg.removeAttribute('width');
-      svg.removeAttribute('height');
+  const drawing = plane.drawing;
+  stage.innerHTML = drawing.svg;
+
+  const svg = stage.querySelector('svg');
+  if (svg) {
+    svg.setAttribute('aria-label', `${plane.title}, assembled drawing`);
+    // The drawing carries its own viewBox; let CSS size it.
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+  }
+
+  /* ------------------------------------------------------------------------
+     EXPLODE
+
+     Every part is already its own group with a travel vector baked in, so the
+     slider only ever writes transforms — no paths are rebuilt as it moves,
+     and dragging costs nothing beyond a style recalculation.
+
+     Assembled is the default and must look like a finished drawing, so the
+     art is framed tight around the closed aircraft. Opening out therefore
+     zooms the whole rig *out* by `data-zoom`, which is the ratio between the
+     opened and closed spans measured when the drawing was generated. That
+     keeps the fully separated parts on the paper without the closed view
+     sitting small in the middle of it.
+     ---------------------------------------------------------------------- */
+
+  const parts = [...stage.querySelectorAll('.plane-part')];
+  const leaders = [...stage.querySelectorAll('.plane-leader')];
+  const seats = [...stage.querySelectorAll('.plane-seat')];
+  const rig = stage.querySelector('.plane-parts');
+  const zoom = Number(rig?.dataset.zoom) || 1;
+  const pivotX = Number(rig?.dataset.pivotX) || 0;
+  const pivotY = Number(rig?.dataset.pivotY) || 0;
+
+  const slider = document.getElementById('plane-explode-input');
+  const readout = document.getElementById('plane-explode-value');
+
+  const captionAt = (k) => {
+    const state = [...drawing.states].reverse().find((s) => k >= s.at - 1e-6);
+    return state ? state.label : drawing.states[0].label;
+  };
+
+  const setExplode = (k) => {
+    const e = Math.min(1, Math.max(0, k));
+    for (const part of parts) {
+      const dx = Number(part.dataset.dx) * e;
+      const dy = Number(part.dataset.dy) * e;
+      part.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
     }
-    if (caption) caption.textContent = drawing.caption;
-    for (const btn of document.querySelectorAll('[data-view]')) {
-      const on = btn.dataset.view === view;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', String(on));
+    for (const leader of leaders) {
+      const hx = Number(leader.dataset.hx);
+      const hy = Number(leader.dataset.hy);
+      const dx = Number(leader.dataset.dx) * e;
+      const dy = Number(leader.dataset.dy) * e;
+      const a = 0.62;
+      leader.setAttribute(
+        'd',
+        `M${(hx + dx * a).toFixed(2)} ${(hy + dy * a).toFixed(2)}L${hx.toFixed(2)} ${hy.toFixed(2)}`,
+      );
+      // A leader is only meaningful once there is a gap to run across.
+      leader.style.opacity = String(Math.min(1, Math.max(0, (e - 0.08) / 0.2)));
+    }
+    for (const seat of seats) seat.style.opacity = String(Math.min(1, Math.max(0, (e - 0.05) / 0.15)));
+
+    // Zoom out as the parts open, about the plate's centre.
+    if (rig) {
+      // 1 at assembled (the plate is framed tight on the closed aircraft),
+      // falling to 1/zoom as the parts open out into a wider spread.
+      const z = 1 - (1 - 1 / zoom) * e;
+      rig.setAttribute(
+        'transform',
+        `translate(${pivotX.toFixed(1)} ${pivotY.toFixed(1)}) scale(${z.toFixed(4)}) ` +
+          `translate(${(-pivotX).toFixed(1)} ${(-pivotY).toFixed(1)})`,
+      );
+    }
+
+    if (readout) readout.textContent = `${Math.round(e * 100)}%`;
+    if (caption) caption.textContent = captionAt(e);
+    if (svg) {
+      svg.setAttribute(
+        'aria-label',
+        `${plane.title}, ${e < 0.5 ? 'assembled drawing' : 'drawing opened out'}, ${Math.round(e * 100)}% exploded`,
+      );
     }
   };
 
-  for (const btn of document.querySelectorAll('[data-view]')) {
-    btn.addEventListener('click', () => show(btn.dataset.view));
+  if (slider) {
+    const onInput = () => setExplode(Number(slider.value) / 100);
+    slider.addEventListener('input', onInput);
+    // Keyboard and programmatic changes both land on 'change'.
+    slider.addEventListener('change', onInput);
+    setExplode(Number(slider.value) / 100);
+  } else {
+    setExplode(0);
   }
 
   if (notes) {
@@ -118,8 +192,7 @@ function renderPlane() {
       </ul>`;
   }
 
-  show('assembled'); // assembled is the default drawing
-  return { show };
+  return { setExplode };
 }
 
 /* ==========================================================================

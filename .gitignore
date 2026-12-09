@@ -14,3 +14,6 @@ dist/
 # trimesh to build the site. The zip is a third-party model pack and is
 # deliberately not redistributed here.
 google_drive/
+
+# Python scratch from the art generator
+__pycache__/

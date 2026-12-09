@@ -816,43 +816,77 @@ body.is-dragging .rack__gear-outline {
   margin-top: 12px;
 }
 
-.drawing-frame__foot .drawing-toggle {
-  margin: 0;
-}
-
-.drawing-toggle {
+.explode {
   display: flex;
-  gap: 0;
-  margin: 0 0 clamp(24px, 4vh, 40px);
-  border: 1px solid var(--ink-34);
-  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  min-width: min(320px, 100%);
 }
 
-.drawing-toggle__btn {
-  appearance: none;
-  background: none;
-  border: 0;
-  padding: 9px 18px;
-  color: var(--ink-52);
+.explode__label,
+.explode__value {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.2s, background-color 0.2s;
+  color: var(--ink-34);
+  white-space: nowrap;
 }
 
-.drawing-toggle__btn + .drawing-toggle__btn {
-  border-left: 1px solid var(--ink-34);
+.explode__value {
+  min-width: 4ch;
+  text-align: right;
+  color: var(--ink-52);
+  font-variant-numeric: tabular-nums;
 }
 
-.drawing-toggle__btn:hover {
-  color: var(--ink);
+/* A plain slider: hairline track, small square grip. No fill bar, no glow —
+   it has to look like something printed on the sheet, not a UI control. */
+.explode__input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  height: 16px;
+  background: none;
+  cursor: ew-resize;
 }
 
-.drawing-toggle__btn.is-active {
+.explode__input::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--ink-34);
+}
+
+.explode__input::-moz-range-track {
+  height: 1px;
+  background: var(--ink-34);
+}
+
+.explode__input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
   background: var(--ink);
-  color: var(--blue-0);
+  border: 0;
+  border-radius: 0;
+}
+
+.explode__input::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+
+.explode__input:focus-visible {
+  outline: 1px solid var(--ink-70);
+  outline-offset: 4px;
+}
+
+.explode__input:focus-visible::-webkit-slider-thumb {
+  background: var(--ink);
 }
 
 .project__body {
@@ -1001,8 +1035,7 @@ body.is-dragging .rack__gear-outline {
 }
 
 @media (max-width: 560px) {
-  .drawing-toggle__btn {
-    padding: 8px 13px;
-    letter-spacing: 0.12em;
+  .explode {
+    width: 100%;
   }
 }

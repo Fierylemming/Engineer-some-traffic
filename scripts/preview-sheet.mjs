@@ -237,7 +237,7 @@ sectionHead(3, 'Twin-boom camera plane');
   y += 10.5 * 0.78 + clamp(20, 3, 30);
 
   // The drawing rides in as real markup: the page's drawing, not a redraw.
-  const view = plane.drawings.assembled;
+  const view = plane.drawing;
   // Swap the drawing's <svg> wrapper for one we place ourselves. Splitting on
   // the closing quote of the opening tag — not on `>` — is deliberate: `>`
   // occurs first inside `xmlns="http://www.w3.org/2000/svg"`.
@@ -259,21 +259,18 @@ sectionHead(3, 'Twin-boom camera plane');
   y += plateH + 12;
 
   text(contentLeft, y + 9, view.caption.toUpperCase(), { font: T.mono, size: 9.5, fill: ink(0.34), spacing: 1 });
-  // toggle, drawn as it renders: assembled filled, exploded outlined
-  let bx = contentRight;
-  for (const label of ['EXPLODED', 'ASSEMBLED']) {
-    const wBtn = label.length * 6.4 + 36;
-    bx -= wBtn;
-    const on = label === 'ASSEMBLED';
-    parts.push(
-      `<rect x="${bx.toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${wBtn}" height="28" ` +
-      `fill="${on ? INK : 'none'}" stroke="${ink(0.34)}"/>`,
-    );
-    text(bx + wBtn / 2, y + 15, label, {
-      font: T.mono, size: 10, fill: on ? BLUE_DEEP : ink(0.52), anchor: 'middle', spacing: 1.6,
-    });
+  // the explode slider, drawn as it renders: hairline track, square grip
+  {
+    const trackW = 168;
+    const tx = contentRight - trackW;
+    const ty = y + 12;
+    text(contentRight, y + 4, '', { font: T.mono, size: 9.5 });
+    text(tx - 12, ty + 3, 'EXPLODED', { font: T.mono, size: 9, fill: ink(0.34), anchor: 'end', spacing: 1.2 });
+    rule(tx, ty, tx + trackW, 0.34);
+    parts.push(`<rect x="${(tx - 4).toFixed(1)}" y="${(ty - 4).toFixed(1)}" width="9" height="9" fill="${INK}"/>`);
+    text(tx + trackW + 10, ty + 3, '0%', { font: T.mono, size: 9, fill: ink(0.52), spacing: 1 });
   }
-  y += 28 + clamp(24, 4, 40);
+  y += 28 + clamp(20, 3, 32);
 
   // notes on the left, spec table on the right
   const leftW2 = Math.min(560, CW * 0.54);

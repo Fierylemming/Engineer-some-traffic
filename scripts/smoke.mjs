@@ -172,46 +172,69 @@ check('sheet structure rendered', () => {
     : false;
 });
 
-check('the plane sheet renders with a drawing and specs', () => {
-  const svg = document.querySelector('#plane-stage svg');
-  const paths = svg ? [...svg.querySelectorAll('path')] : [];
+check('the plane sheet draws every part in its own group', () => {
+  const stage = document.getElementById('plane-stage');
+  const parts = [...stage.querySelectorAll('.plane-part')];
+  const paths = [...stage.querySelectorAll('path')];
   const ink = paths.reduce((n, p) => n + (p.getAttribute('d') || '').length, 0);
-  // The solid silhouette is what makes the drawing read as an object rather
-  // than a wireframe, so its absence is a failure even if edge ink remains.
-  const solid = paths.some((p) => /z$/i.test((p.getAttribute('d') || '').trim()) &&
-    p.getAttribute('fill') === 'none');
+  // Each part must carry its own outline — that is what makes this an
+  // assembly of finished drawings rather than one merged set of edges.
+  const outlined = parts.filter((g) => {
+    const d = g.querySelector('.plane-outline')?.getAttribute('d') || '';
+    return /z$/i.test(d.trim()) && d.length > 40;
+  });
   const groups = document.querySelectorAll('#plane-specs .spec-list__group').length;
   const rows = document.querySelectorAll('#plane-specs .spec-list__rows li').length;
   const calc = document.querySelectorAll('#plane-calc .calc__grid li').length;
-  if (!solid || ink < 4000) return false;
+  if (outlined.length < parts.length * 0.9 || ink < 4000) return false;
   return groups === 3 && rows >= 8 && calc >= 4
-    ? `${ink} chars of ink incl. silhouette, ${groups} spec groups, ${rows} spec rows, ${calc} derived figures`
+    ? `${parts.length} parts, ${outlined.length} with their own outline, ` +
+        `${groups} spec groups, ${rows} rows, ${calc} derived figures`
     : false;
 });
 
-check('the assembled drawing is the default view', () => {
-  const active = document.querySelector('.drawing-toggle__btn.is-active');
-  const pressed = [...document.querySelectorAll('[data-view]')]
-    .filter((b) => b.getAttribute('aria-pressed') === 'true')
-    .map((b) => b.dataset.view);
+check('the drawing starts assembled, with the slider at zero', () => {
+  const slider = document.getElementById('plane-explode-input');
+  const parts = [...document.querySelectorAll('.plane-part')];
+  const moved = parts.filter((p) => {
+    const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(p.getAttribute('transform') || '');
+    return m && (Math.abs(Number(m[1])) > 0.01 || Math.abs(Number(m[2])) > 0.01);
+  });
   const caption = document.getElementById('plane-caption')?.textContent ?? '';
-  return active?.dataset.view === 'assembled' && pressed.length === 1 && pressed[0] === 'assembled' &&
-    /general arrangement/i.test(caption)
-    ? `assembled active, ${pressed.length} pressed`
+  return slider && slider.value === '0' && moved.length === 0 && /assembled/i.test(caption)
+    ? `slider at 0, ${parts.length} parts seated, caption says assembled`
     : false;
 });
 
-check('switching to exploded changes the drawing', () => {
+check('the slider opens the drawing part by part', () => {
   const stage = document.getElementById('plane-stage');
-  const before = stage.querySelector('path[stroke-width]')?.getAttribute('d') ?? '';
-  const explodedBtn = [...document.querySelectorAll('[data-view]')].find((b) => b.dataset.view === 'exploded');
-  explodedBtn.click();
-  const after = stage.querySelector('path[stroke-width]')?.getAttribute('d') ?? '';
+  const slider = document.getElementById('plane-explode-input');
+  const rig = stage.querySelector('.plane-parts');
+
+  const offsets = () =>
+    [...stage.querySelectorAll('.plane-part')].map((p) => {
+      const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(p.getAttribute('transform') || '');
+      return m ? Math.hypot(Number(m[1]), Number(m[2])) : 0;
+    });
+
+  const before = offsets();
+  const zoomBefore = rig.getAttribute('transform') || '';
+
+  slider.value = '100';
+  slider.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+  const after = offsets();
+  const zoomAfter = rig.getAttribute('transform') || '';
+  const opened = after.filter((d, i) => d > before[i] + 5).length;
   const caption = document.getElementById('plane-caption').textContent;
-  const ok = after !== before && /separated/i.test(caption);
+
   // put it back so the rest of the suite sees the default state
-  [...document.querySelectorAll('[data-view]')].find((b) => b.dataset.view === 'assembled').click();
-  return ok ? 'exploded drawing swaps in with its own caption' : false;
+  slider.value = '0';
+  slider.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+  return opened >= 12 && zoomAfter !== zoomBefore && /separated/i.test(caption)
+    ? `${opened} parts moved out, rig zoomed to keep them on the plate`
+    : false;
 });
 
 check('every project row has title, year and specs', () => {
