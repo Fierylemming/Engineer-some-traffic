@@ -36,8 +36,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify the build is mechanically sound
-        run: npm run check:mesh
+      - name: Verify the mechanism geometry
+        run: npm run check:rack
 
       - name: Smoke test the page
         run: npm run check:smoke
