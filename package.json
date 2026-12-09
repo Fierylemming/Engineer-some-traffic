@@ -12,7 +12,8 @@
     "check:rack": "node scripts/check-rack.mjs",
     "check:smoke": "node scripts/smoke.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "art": "node scripts/preview-rack.mjs && node scripts/preview-sheet.mjs"
+    "art": "node scripts/preview-rack.mjs && node scripts/preview-sheet.mjs",
+    "art:plane": "python3 scripts/plane-art.py"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",

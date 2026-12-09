@@ -739,3 +739,270 @@ body.is-dragging .rack__gear-outline {
     transition-duration: 0.01ms;
   }
 }
+
+/* ==========================================================================
+   PROJECT SHEET — the drawing is the hero, the specs annotate it
+   ========================================================================== */
+
+.project__subtitle {
+  margin: -0.4em 0 clamp(20px, 3vh, 30px);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-52);
+}
+
+/* The drawing sits on a slightly deeper plate so the white ink reads as a
+   printed figure pasted onto the sheet, not as floating lines. */
+.drawing-frame {
+  margin: 0 0 16px;
+}
+
+.drawing-frame__stage {
+  position: relative;
+  background: var(--blue-0);
+  padding: clamp(10px, 1.8vw, 26px) clamp(6px, 1.2vw, 16px);
+}
+
+/* Registration marks sit in the plate's corners, the way a figure is pinned
+   to a drawing. No border: the sheet itself must never look boxed in. */
+.drawing-frame__stage::before,
+.drawing-frame__stage::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  border-color: var(--ink-18);
+  border-style: solid;
+}
+
+.drawing-frame__stage::before {
+  top: 7px;
+  left: 7px;
+  border-width: 1px 0 0 1px;
+}
+
+.drawing-frame__stage::after {
+  right: 7px;
+  bottom: 7px;
+  border-width: 0 1px 1px 0;
+}
+
+.drawing-frame__stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--ink);
+}
+
+.drawing-frame__caption {
+  display: block;
+  max-width: 56ch;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-34);
+}
+
+.drawing-frame__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 12px;
+}
+
+.drawing-frame__foot .drawing-toggle {
+  margin: 0;
+}
+
+.drawing-toggle {
+  display: flex;
+  gap: 0;
+  margin: 0 0 clamp(24px, 4vh, 40px);
+  border: 1px solid var(--ink-34);
+  width: fit-content;
+}
+
+.drawing-toggle__btn {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 9px 18px;
+  color: var(--ink-52);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s;
+}
+
+.drawing-toggle__btn + .drawing-toggle__btn {
+  border-left: 1px solid var(--ink-34);
+}
+
+.drawing-toggle__btn:hover {
+  color: var(--ink);
+}
+
+.drawing-toggle__btn.is-active {
+  background: var(--ink);
+  color: var(--blue-0);
+}
+
+.project__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 28px 48px;
+  align-items: start;
+}
+
+.project__notes p {
+  margin: 0 0 1em;
+  max-width: 54ch;
+  color: var(--ink-70);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.project__notes p:last-child {
+  margin-bottom: 0;
+}
+
+/* The spec list groups by airframe / mass / power, each under a rule. */
+.spec-list__group {
+  margin: 0 0 18px;
+}
+
+.spec-list__group:last-child {
+  margin-bottom: 0;
+}
+
+.spec-list__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spec-list__rows li {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ink-18);
+  align-items: baseline;
+}
+
+.spec-list__key {
+  color: var(--ink-34);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.spec-list__val {
+  color: var(--ink-90);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.spec-list__group-name {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-34);
+  padding: 0 0 8px;
+}
+
+
+
+/* Derived figures: the numbers that make the design defensible. */
+.calc {
+  margin-top: clamp(28px, 4vh, 44px);
+  padding-top: 16px;
+  border-top: 1px solid var(--ink-34);
+}
+
+.calc__label {
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-34);
+}
+
+.calc__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calc__grid li {
+  display: grid;
+  gap: 3px;
+  padding-left: 10px;
+  border-left: 2px solid var(--ink-34);
+}
+
+.calc__value {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.calc__name {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-52);
+}
+
+.calc__note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-34);
+}
+
+@media (max-width: 780px) {
+  .project__body {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  /* At phone widths the drawing is only ~26 mm tall on screen, which turns the
+     linework into texture. Let it run a little wider than the measure and be
+     panned, rather than shrink it into mush. */
+  .drawing-frame__stage {
+    overflow-x: auto;
+  }
+
+  .drawing-frame__stage svg {
+    min-width: 460px;
+  }
+
+  .drawing-frame__foot {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .drawing-toggle__btn {
+    padding: 8px 13px;
+    letter-spacing: 0.12em;
+  }
+}
