@@ -4,7 +4,7 @@
  * Boots the real app against the real index.html in jsdom and asserts the
  * behaviour that matters for this design:
  *
- *   1. The sheet renders: title block, project index, notes.
+ *   1. The sheet renders: title block, project index, the plane sheet, notes.
  *   2. The rack is built as a real toothed bar with a meshing pinion.
  *   3. The gear ROLLS: dragging it moves the page, and its rotation always
  *      matches its travel (travel / pitchRadius) — it can never slip.
@@ -170,6 +170,48 @@ check('sheet structure rendered', () => {
   return parts.title && parts.hero && parts.index >= 3 && parts.notes >= 1
     ? `${parts.index} projects, ${parts.notes} note paragraphs`
     : false;
+});
+
+check('the plane sheet renders with a drawing and specs', () => {
+  const svg = document.querySelector('#plane-stage svg');
+  const paths = svg ? [...svg.querySelectorAll('path')] : [];
+  const ink = paths.reduce((n, p) => n + (p.getAttribute('d') || '').length, 0);
+  // The solid silhouette is what makes the drawing read as an object rather
+  // than a wireframe, so its absence is a failure even if edge ink remains.
+  const solid = paths.some((p) => /z$/i.test((p.getAttribute('d') || '').trim()) &&
+    p.getAttribute('fill') === 'none');
+  const groups = document.querySelectorAll('#plane-specs .spec-list__group').length;
+  const rows = document.querySelectorAll('#plane-specs .spec-list__rows li').length;
+  const calc = document.querySelectorAll('#plane-calc .calc__grid li').length;
+  if (!solid || ink < 4000) return false;
+  return groups === 3 && rows >= 8 && calc >= 4
+    ? `${ink} chars of ink incl. silhouette, ${groups} spec groups, ${rows} spec rows, ${calc} derived figures`
+    : false;
+});
+
+check('the assembled drawing is the default view', () => {
+  const active = document.querySelector('.drawing-toggle__btn.is-active');
+  const pressed = [...document.querySelectorAll('[data-view]')]
+    .filter((b) => b.getAttribute('aria-pressed') === 'true')
+    .map((b) => b.dataset.view);
+  const caption = document.getElementById('plane-caption')?.textContent ?? '';
+  return active?.dataset.view === 'assembled' && pressed.length === 1 && pressed[0] === 'assembled' &&
+    /general arrangement/i.test(caption)
+    ? `assembled active, ${pressed.length} pressed`
+    : false;
+});
+
+check('switching to exploded changes the drawing', () => {
+  const stage = document.getElementById('plane-stage');
+  const before = stage.querySelector('path[stroke-width]')?.getAttribute('d') ?? '';
+  const explodedBtn = [...document.querySelectorAll('[data-view]')].find((b) => b.dataset.view === 'exploded');
+  explodedBtn.click();
+  const after = stage.querySelector('path[stroke-width]')?.getAttribute('d') ?? '';
+  const caption = document.getElementById('plane-caption').textContent;
+  const ok = after !== before && /separated/i.test(caption);
+  // put it back so the rest of the suite sees the default state
+  [...document.querySelectorAll('[data-view]')].find((b) => b.dataset.view === 'assembled').click();
+  return ok ? 'exploded drawing swaps in with its own caption' : false;
 });
 
 check('every project row has title, year and specs', () => {

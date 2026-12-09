@@ -1,21 +1,33 @@
 /**
- * Project data — the one file to edit when the real write-ups land.
+ * Project data — the one file to edit when a write-up changes.
  *
  * Each project needs:
- *   index    '01'…            shown in the left margin of the index
- *   title                     project name
- *   year                      completion year
- *   summary                   1–2 sentences
- *   specs                     three { label, value } pairs, drawn from the print
- *   link                      case study URL (or '#' until it exists)
+ *   id, index, title, category, year, summary
+ *   specs   three { label, value } pairs drawn from the drawing
+ *   link    case study URL, or '#' until one exists
+ *   page    optional extra detail rendered on its own sheet (see plane.js)
  *
- * Add or remove an object here and the index follows — no markup changes.
- * All copy below is placeholder scaffold.
+ * Placeholder entries are marked `placeholder: true` while they are scaffold.
  */
 export const projects = [
   {
-    id: 'planetary',
+    id: 'twin-boom-plane',
     index: '01',
+    title: 'Twin-boom camera plane',
+    category: 'Airframe',
+    year: '2026',
+    summary:
+      'A 534 mm twin-boom airframe built to carry a camera steadily. Two brushless motors on the wing, a Clark Y section, and a fuselage designed around the battery bay.',
+    specs: [
+      { label: 'SPAN', value: '534 mm' },
+      { label: 'AUW', value: '650 g' },
+      { label: 'POWER', value: '2 × A2212' },
+    ],
+    link: '#work-twin-boom-plane',
+  },
+  {
+    id: 'planetary',
+    index: '02',
     title: 'Two-stage planetary reduction',
     category: 'Transmission',
     year: '2025',
@@ -27,10 +39,11 @@ export const projects = [
       { label: 'MASS', value: '2.4 kg' },
     ],
     link: '#',
+    placeholder: true,
   },
   {
     id: 'cam-rig',
-    index: '02',
+    index: '03',
     title: 'Four-bar sweep mechanism',
     category: 'Mechanism',
     year: '2024',
@@ -42,10 +55,11 @@ export const projects = [
       { label: 'CYCLE', value: '2.1 s' },
     ],
     link: '#',
+    placeholder: true,
   },
   {
     id: 'bracket',
-    index: '03',
+    index: '04',
     title: 'Load-bearing sensor mount',
     category: 'Structure',
     year: '2023',
@@ -57,20 +71,6 @@ export const projects = [
       { label: 'MARGIN', value: '3.1x' },
     ],
     link: '#',
-  },
-  {
-    id: 'testing',
-    index: '04',
-    title: 'Instrumented test rig',
-    category: 'Validation',
-    year: '2023',
-    summary:
-      'A rig that measures gearbox efficiency under load, with torque and temperature logged against a calibrated reference so a design claim can be checked.',
-    specs: [
-      { label: 'TORQUE', value: '±40 Nm' },
-      { label: 'ACCURACY', value: '0.5%' },
-      { label: 'CHANNELS', value: '12' },
-    ],
-    link: '#',
+    placeholder: true,
   },
 ];

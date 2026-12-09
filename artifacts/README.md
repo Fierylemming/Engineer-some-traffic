@@ -10,6 +10,16 @@ page, rasterised so the drawings can be judged without a browser.
 | `rack-bottom.png` | The handle at the end of the sheet |
 | `*.svg` | The exact markup behind each render, for diffing |
 | `sheet-mock.png` | A full-sheet design proof: real type, real rack, page flow |
+| `plane/*.svg` | The two plane drawings as rendered, before they are inlined |
+
+The plane drawings are generated from the STL pack in `google_drive/` by
+`python3 scripts/plane-art.py` (needs numpy + trimesh). That pack is a
+third-party model and is gitignored, so the generator can only run on a
+machine that has it — there is deliberately no CI job for it. The generated
+`drawings.js` is committed, so the site builds without either. That writes both proofs
+here and the shipping copy to `src/assets/plane/drawings.js`. They are inlined
+into a JS module rather than imported as `.svg` because the smoke test boots
+the app in plain Node, which cannot resolve Vite's `?raw` imports.
 
 `sheet-mock` is a *proof*, not a screenshot. The sandbox cannot run a browser,
 so `scripts/preview-sheet.mjs` re-implements the page's flow from the CSS

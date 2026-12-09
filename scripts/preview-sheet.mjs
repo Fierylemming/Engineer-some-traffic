@@ -66,7 +66,7 @@ window.Element.prototype.setPointerCapture = () => {};
 
 const { init } = await import('../src/app.js');
 const api = init();
-const { projects } = api;
+const { projects, plane } = api;
 const barWidth = api.rack.geometry.barWidth || 74;
 
 mkdirSync('artifacts', { recursive: true });
@@ -228,8 +228,93 @@ sectionHead(2, 'Project index');
   y += clamp(34, 5.5, 60) * 0.4;
 }
 
+/* ------------------------------------------------------------ plane sheet */
+sectionHead(3, 'Twin-boom camera plane');
+{
+  text(contentLeft, y + 10.5 * 0.78, plane.subtitle, {
+    font: T.mono, size: 10.5, fill: ink(0.52), spacing: 1.9, upper: true,
+  });
+  y += 10.5 * 0.78 + clamp(20, 3, 30);
+
+  // The drawing rides in as real markup: the page's drawing, not a redraw.
+  const view = plane.drawings.assembled;
+  // Swap the drawing's <svg> wrapper for one we place ourselves. Splitting on
+  // the closing quote of the opening tag — not on `>` — is deliberate: `>`
+  // occurs first inside `xmlns="http://www.w3.org/2000/svg"`.
+  const openEnd = view.svg.indexOf('><') + 1;
+  const inner = view.svg.slice(openEnd, view.svg.lastIndexOf('</svg>'))
+    .replace(/currentColor/g, ink(1));
+  const svgMarkup = view.svg;
+  const gap = clamp(10, 1.8, 26);
+  const plateW = CW;
+  const vb = (svgMarkup.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) || [0, 1, 1]);
+  const plateH = Math.round((plateW * Number(vb[2])) / Number(vb[1]));
+  parts.push(`<rect x="${contentLeft}" y="${(y).toFixed(1)}" width="${plateW}" height="${plateH}" fill="${BLUE_DEEP}"/>`);
+  parts.push(
+    `<svg x="${(contentLeft + gap).toFixed(1)}" y="${(y + gap).toFixed(1)}" ` +
+    `width="${plateW - gap * 2}" height="${plateH - gap * 2}" >` +
+    inner +
+    '</svg>',
+  );
+  y += plateH + 12;
+
+  text(contentLeft, y + 9, view.caption.toUpperCase(), { font: T.mono, size: 9.5, fill: ink(0.34), spacing: 1 });
+  // toggle, drawn as it renders: assembled filled, exploded outlined
+  let bx = contentRight;
+  for (const label of ['EXPLODED', 'ASSEMBLED']) {
+    const wBtn = label.length * 6.4 + 36;
+    bx -= wBtn;
+    const on = label === 'ASSEMBLED';
+    parts.push(
+      `<rect x="${bx.toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${wBtn}" height="28" ` +
+      `fill="${on ? INK : 'none'}" stroke="${ink(0.34)}"/>`,
+    );
+    text(bx + wBtn / 2, y + 15, label, {
+      font: T.mono, size: 10, fill: on ? BLUE_DEEP : ink(0.52), anchor: 'middle', spacing: 1.6,
+    });
+  }
+  y += 28 + clamp(24, 4, 40);
+
+  // notes on the left, spec table on the right
+  const leftW2 = Math.min(560, CW * 0.54);
+  const rightX2 = contentLeft + leftW2 + 44;
+  let ny = y;
+  for (const para of plane.notes.slice(0, 2)) {
+    const words = para.split(' ');
+    let line = '';
+    const maxC = Math.floor(leftW2 / 7.4);
+    const lines = [];
+    for (const w of words) {
+      if ((line + ' ' + w).trim().length > maxC) { lines.push(line.trim()); line = w; } else line += ' ' + w;
+    }
+    if (line.trim()) lines.push(line.trim());
+    for (const l of lines) {
+      ny += 15 * 0.78;
+      text(contentLeft, ny, l, { size: 15, fill: ink(0.7) });
+      ny += 15 * 1.2;
+    }
+    ny += 10;
+  }
+
+  let sy = y;
+  for (const group of plane.specs) {
+    text(rightX2, sy + 9, group.group.toUpperCase(), {
+      font: T.mono, size: 9.5, fill: ink(0.34), spacing: 2,
+    });
+    sy += 18;
+    for (const [k, v] of group.rows) {
+      text(rightX2, sy + 10, k.toUpperCase(), { font: T.mono, size: 9.5, fill: ink(0.52), spacing: 1.2 });
+      text(rightX2 + 108, sy + 10, v, { font: T.mono, size: 11, fill: ink(0.9), spacing: 0.4 });
+      sy += 26;
+      rule(rightX2, sy - 6, contentRight, 0.18);
+    }
+    sy += 10;
+  }
+  y = Math.max(ny, sy) + clamp(10, 2, 18);
+}
+
 /* ------------------------------------------------------------------- notes */
-sectionHead(3, 'Drawing notes');
+sectionHead(4, 'Drawing notes');
 {
   const colGap = 44;
   const leftW = Math.min(560, CW * 0.52);
