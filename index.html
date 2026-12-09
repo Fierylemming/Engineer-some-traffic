@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>[Your Name] · Mechanical Engineering Portfolio</title>
+    <meta
+      name="description"
+      content="Mechanical engineering portfolio — drive trains, fixtures, and prototypes, exploded into their component parts."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- ================= HEADER ================= -->
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Home">
+        <svg class="brand__mark" viewBox="-50 -50 100 100" aria-hidden="true">
+          <g class="brand__gear brand__gear--outer" data-gear-svg>
+            <path
+              data-gear-body
+              fill="none"
+              stroke="currentColor"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+            <circle r="16" fill="none" stroke="currentColor" stroke-width="4" />
+          </g>
+        </svg>
+        <span class="brand__text">
+          <span class="brand__name">[YOUR&nbsp;NAME]</span>
+          <span class="brand__role">MECHANICAL&nbsp;ENGINEER</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Sections">
+        <a href="#work">Work</a>
+        <a href="#drivetrain">Drive train</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="topbar__right">
+        <span class="status-pill" aria-label="Availability">
+          <span class="status-pill__dot"></span>
+          <span class="status-pill__text">OPEN TO WORK</span>
+        </span>
+        <button class="dock-toggle" type="button" aria-controls="spec-dock" aria-expanded="false">
+          <span class="dock-toggle__lines" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Spec</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ================= HERO ================= -->
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero__blueprint" aria-hidden="true">
+          <div class="blueprint-grid"></div>
+          <div class="blueprint-ring blueprint-ring--1"></div>
+          <div class="blueprint-ring blueprint-ring--2"></div>
+        </div>
+
+        <div class="hero__copy">
+          <p class="eyebrow">
+            <span class="eyebrow__rule"></span>
+            <span>ASSEMBLY&nbsp;/&nbsp;<span data-train="serial">ES-01</span></span>
+          </p>
+
+          <h1 class="hero__title" id="hero-title">
+            <span class="hero__line" data-split="I&nbsp;build things">
+              <span class="hero__line-inner">I&nbsp;build things</span>
+            </span>
+            <span class="hero__line hero__line--accent" data-split="that move.">
+              <span class="hero__line-inner">that&nbsp;move.</span>
+            </span>
+          </h1>
+
+          <p class="hero__lede">
+            Mechanisms, fixtures and hardware — designed, prototyped and put under load.
+            Below, three assemblies break open into their components.
+          </p>
+
+          <div class="hero__cta">
+            <a class="btn btn--primary" href="#work" data-magnetic>
+              <span class="btn__label">Explode the work</span>
+              <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v14M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a class="btn btn--ghost" href="#drivetrain" data-magnetic>
+              <span class="btn__label">See the drive train</span>
+            </a>
+          </div>
+
+          <dl class="hero__stats">
+            <div class="stat">
+              <dt>PROJECTS</dt>
+              <dd><span data-count="12">00</span></dd>
+            </div>
+            <div class="stat">
+              <dt>PROTOTYPES</dt>
+              <dd><span data-count="40">00</span><em>+</em></dd>
+            </div>
+            <div class="stat">
+              <dt>TOLERANCE</dt>
+              <dd><span data-count="20" data-decimals="0">00</span><em>µm</em></dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Live gear train -->
+        <div class="hero__machine">
+          <svg
+            class="train"
+            id="train"
+            viewBox="0 0 640 640"
+            role="img"
+            aria-label="A three-gear train: an 18-tooth crank wheel driving a 31-tooth idler and a 13-tooth pinion."
+          ></svg>
+
+          <div class="train__plate" aria-hidden="true">
+            <span class="train__plate-title">FIG. 01</span>
+            <span class="train__plate-sub">DRIVE TRAIN · 18/31/13T</span>
+          </div>
+
+          <div class="train__hud" data-train="hud" aria-live="off">
+            <div class="hud__row">
+              <span class="hud__key">INPUT</span>
+              <span class="hud__val"><span data-train="rpm">13.0</span>°/s</span>
+            </div>
+            <div class="hud__row">
+              <span class="hud__key">OUTPUT</span>
+              <span class="hud__val"><span data-train="out">31.0</span>°/s</span>
+            </div>
+            <div class="hud__row">
+              <span class="hud__key">RATIO</span>
+              <span class="hud__val">1 : <span data-train="ratio">2.38</span></span>
+            </div>
+            <div class="hud__row hud__row--bar">
+              <span class="hud__key">CYCLE</span>
+              <span class="hud__bar"><i data-train="progress"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero__scroll" aria-hidden="true">
+          <span>SCROLL</span>
+          <span class="hero__scroll-track"><i></i></span>
+        </div>
+      </section>
+
+      <!-- ================= MARQUEE ================= -->
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee__track">
+          <span>CAD</span><span class="marquee__sep"></span>
+          <span>FEA</span><span class="marquee__sep"></span>
+          <span>CNC</span><span class="marquee__sep"></span>
+          <span>GD&amp;T</span><span class="marquee__sep"></span>
+          <span>RAPID PROTOTYPING</span><span class="marquee__sep"></span>
+          <span>TEST RIGS</span><span class="marquee__sep"></span>
+          <span>TOLERANCE STACK-UP</span><span class="marquee__sep"></span>
+          <span>CAD</span><span class="marquee__sep"></span>
+          <span>FEA</span><span class="marquee__sep"></span>
+          <span>CNC</span><span class="marquee__sep"></span>
+          <span>GD&amp;T</span><span class="marquee__sep"></span>
+          <span>RAPID PROTOTYPING</span><span class="marquee__sep"></span>
+          <span>TEST RIGS</span><span class="marquee__sep"></span>
+          <span>TOLERANCE STACK-UP</span><span class="marquee__sep"></span>
+        </div>
+      </div>
+
+      <!-- ================= WORK / EXPLODED VIEWS ================= -->
+      <section class="work" id="work" aria-labelledby="work-title">
+        <header class="section-head">
+          <p class="eyebrow"><span class="eyebrow__rule"></span><span>02 — SELECTED WORK</span></p>
+          <h2 class="section-title" id="work-title">
+            Assemblies,<br />
+            <span class="section-title__accent">exploded</span>
+          </h2>
+          <p class="section-lede">
+            Scroll to pull each assembly apart. Every project is a mechanism with a job to do —
+            the labels are stubs until the details land.
+          </p>
+        </header>
+
+        <div class="projects" id="projects">
+          <!-- Project cards are generated from src/data/projects.js -->
+        </div>
+      </section>
+
+      <!-- ================= DRIVE TRAIN / CAPABILITY ================= -->
+      <section class="drivetrain" id="drivetrain" aria-labelledby="drive-title">
+        <div class="drivetrain__copy">
+          <p class="eyebrow"><span class="eyebrow__rule"></span><span>03 — DRIVE TRAIN</span></p>
+          <h2 class="section-title" id="drive-title">
+            Everything<br />
+            <span class="section-title__accent">transmits</span>
+          </h2>
+          <p class="section-lede">
+            Design intent only counts once torque reaches the ground. My work centres on the
+            chain from input to output: bearings, shafts, gear ratios, and the test rig that
+            proves the numbers.
+          </p>
+
+          <ul class="capability" data-capabilities>
+            <li class="capability__item" data-cap>
+              <span class="capability__icon" aria-hidden="true">
+                <svg viewBox="-50 -50 100 100"><path data-gear-body fill="none" stroke="currentColor" stroke-width="5"/><circle r="14" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+              </span>
+              <span class="capability__body">
+                <strong>Mechanism design</strong>
+                <span>Gear trains, linkages, cams — kinematics solved, not guessed.</span>
+              </span>
+              <span class="capability__num">01</span>
+            </li>
+            <li class="capability__item" data-cap>
+              <span class="capability__icon" aria-hidden="true">
+                <svg viewBox="-50 -50 100 100"><path data-gear-body fill="none" stroke="currentColor" stroke-width="5"/><circle r="14" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+              </span>
+              <span class="capability__body">
+                <strong>Analysis &amp; simulation</strong>
+                <span>FEA on the parts that carry load, hand calcs on everything else.</span>
+              </span>
+              <span class="capability__num">02</span>
+            </li>
+            <li class="capability__item" data-cap>
+              <span class="capability__icon" aria-hidden="true">
+                <svg viewBox="-50 -50 100 100"><path data-gear-body fill="none" stroke="currentColor" stroke-width="5"/><circle r="14" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+              </span>
+              <span class="capability__body">
+                <strong>Manufacturing</strong>
+                <span>Drawings that hold up at the machine: GD&amp;T, tolerance stack-ups.</span>
+              </span>
+              <span class="capability__num">03</span>
+            </li>
+            <li class="capability__item" data-cap>
+              <span class="capability__icon" aria-hidden="true">
+                <svg viewBox="-50 -50 100 100"><path data-gear-body fill="none" stroke="currentColor" stroke-width="5"/><circle r="14" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+              </span>
+              <span class="capability__body">
+                <strong>Validation</strong>
+                <span>Instrumented test rigs, measured against the design target.</span>
+              </span>
+              <span class="capability__num">04</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="drivetrain__machine">
+          <div class="piston" data-piston aria-hidden="true">
+            <svg viewBox="0 0 260 420">
+              <defs>
+                <linearGradient id="steel-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#cfd8e0" />
+                  <stop offset="0.45" stop-color="#8b959f" />
+                  <stop offset="0.55" stop-color="#6d767f" />
+                  <stop offset="1" stop-color="#aab4be" />
+                </linearGradient>
+                <linearGradient id="rod-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#b8763a" />
+                  <stop offset="1" stop-color="#7a4a20" />
+                </linearGradient>
+              </defs>
+              <!-- cylinder -->
+              <rect x="46" y="18" width="168" height="150" rx="6" fill="none" stroke="#5c656e" stroke-width="2" stroke-dasharray="5 5" />
+              <!-- crown -->
+              <g data-piston-crown>
+                <rect x="56" y="40" width="148" height="46" rx="4" fill="url(#steel-grad)" stroke="#e8eef4" stroke-width="1.2" />
+                <line x1="56" y1="52" x2="204" y2="52" stroke="#4c545c" stroke-width="1.5" />
+                <line x1="56" y1="58" x2="204" y2="58" stroke="#4c545c" stroke-width="1.5" />
+                <line x1="56" y1="74" x2="204" y2="74" stroke="#4c545c" stroke-width="1.5" />
+              </g>
+              <!-- con rod -->
+              <g data-piston-rod>
+                <path d="M130 86 L118 250 L142 250 Z" fill="url(#rod-grad)" stroke="#e8c9a6" stroke-width="1.1" />
+                <circle cx="130" cy="262" r="18" fill="none" stroke="#c8d2dc" stroke-width="7" />
+              </g>
+              <!-- crank -->
+              <g data-piston-crank>
+                <circle cx="130" cy="330" r="46" fill="#2a2f34" stroke="#7d8791" stroke-width="2" />
+                <circle cx="130" cy="330" r="33" fill="none" stroke="#454c53" stroke-width="1.2" />
+                <circle cx="130" cy="286" r="9" fill="#c8d2dc" stroke="#eef4fa" stroke-width="1" />
+                <circle cx="130" cy="330" r="10" fill="#131619" stroke="#8b959f" stroke-width="2" />
+                <path d="M130 330 L130 286" stroke="#8b959f" stroke-width="3" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="drivetrain__readout">
+            <span class="readout__label">STROKE POSITION</span>
+            <span class="readout__value"><span data-piston-readout>0</span><em>mm</em></span>
+            <span class="readout__scale" aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ABOUT ================= -->
+      <section class="about" id="about" aria-labelledby="about-title">
+        <div class="about__portrait">
+          <div class="portrait-frame">
+            <div class="portrait-frame__inner">
+              <svg viewBox="0 0 400 500" aria-hidden="true">
+                <g stroke="#ff6b1a" fill="none" stroke-width="1" opacity="0.5">
+                  <circle cx="200" cy="250" r="120" />
+                  <circle cx="200" cy="250" r="90" stroke-dasharray="4 8" />
+                  <line x1="200" y1="60" x2="200" y2="440" stroke-dasharray="2 6" />
+                  <line x1="40" y1="250" x2="360" y2="250" stroke-dasharray="2 6" />
+                </g>
+                <text x="200" y="256" text-anchor="middle" fill="#57606a" font-family="monospace" font-size="13" letter-spacing="3">PORTRAIT</text>
+              </svg>
+            </div>
+          </div>
+          <span class="portrait-frame__caption">FIG. 02 — WORKSHOP, [YEAR]</span>
+        </div>
+
+        <div class="about__copy">
+          <p class="eyebrow"><span class="eyebrow__rule"></span><span>04 — ABOUT</span></p>
+          <h2 class="section-title" id="about-title">
+            Built to<br />
+            <span class="section-title__accent">take load</span>
+          </h2>
+          <p class="about__text">
+            I'm a mechanical engineer working at the point where a drawing becomes a part that
+            actually spins. I like the unglamorous parts: the bearing preload, the tolerance that
+            lets a shaft turn without slop, the rig that catches the failure before a customer does.
+          </p>
+          <p class="about__text">
+            This page is a placeholder bio — swap it for your story, your schooling, and the
+            industries you've worked in.
+          </p>
+
+          <ul class="kv">
+            <li><span class="kv__key">FOCUS</span><span class="kv__val">Mechanisms · Rotordynamics · Test</span></li>
+            <li><span class="kv__key">TOOLS</span><span class="kv__val">SolidWorks · Fusion 360 · ANSYS · Python</span></li>
+            <li><span class="kv__key">BASED</span><span class="kv__val">[Your city, country]</span></li>
+            <li><span class="kv__key">STATUS</span><span class="kv__val kv__val--live">Open to opportunities</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================= CONTACT ================= -->
+      <section class="contact" id="contact" aria-labelledby="contact-title">
+        <div class="contact__bolt contact__bolt--tl" aria-hidden="true"></div>
+        <div class="contact__bolt contact__bolt--tr" aria-hidden="true"></div>
+        <div class="contact__bolt contact__bolt--bl" aria-hidden="true"></div>
+        <div class="contact__bolt contact__bolt--br" aria-hidden="true"></div>
+
+        <p class="eyebrow"><span class="eyebrow__rule"></span><span>05 — CONTACT</span></p>
+        <h2 class="contact__title" id="contact-title">
+          Got a mechanism<br />that needs building?
+        </h2>
+        <p class="contact__lede">
+          Available for design work, prototype builds and test campaigns.
+        </p>
+        <a class="contact__mail" href="mailto:hello@example.com" data-magnetic>
+          <span>hello@example.com</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+        <ul class="contact__links">
+          <li><a href="#" rel="me">LinkedIn</a></li>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">CV (PDF)</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="footer">
+      <span>[YOUR NAME] · PORTFOLIO</span>
+      <span class="footer__mid">MADE OF METAL &amp; MATH</span>
+      <span>© <span data-year>2026</span></span>
+    </footer>
+
+    <!-- ================= SPEC DOCK ================= -->
+    <aside class="dock" id="spec-dock" aria-label="Assembly specification">
+      <div class="dock__head">
+        <span>ASSEMBLY SPEC</span>
+        <button class="dock__close" type="button" aria-label="Close specification">×</button>
+      </div>
+      <dl class="dock__list">
+        <div><dt>ASSEMBLY</dt><dd>ES-01 · DRIVE TRAIN</dd></div>
+        <div><dt>MODULE</dt><dd data-spec="module">8.4 mm</dd></div>
+        <div><dt>TEETH</dt><dd>18 / 31 / 13</dd></div>
+        <div><dt>RATIO</dt><dd>2.38 : 1</dd></div>
+        <div><dt>ENVELOPE</dt><dd data-spec="envelope">—</dd></div>
+        <div><dt>MESH</dt><dd data-spec="mesh" data-state="ok">VERIFIED</dd></div>
+      </dl>
+      <p class="dock__note">
+        Tooth phases are solved analytically and re-checked offline against a polygon
+        interference test — <code>npm run check</code>.
+      </p>
+    </aside>
+
+    <div class="spark-layer" aria-hidden="true"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
