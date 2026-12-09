@@ -436,7 +436,7 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
                  cross_cull=True, fit_tight=True):
     """A sheet of parts, each drawn complete, assembled or opened out.
 
-    `parts` is ``[(label, mesh, push_mm)]``. Each part becomes one ``<g>``
+    `parts` is ``[(label, mesh, push_mm, axis)]``. Each part becomes one ``<g>``
     holding its own outline, creases and form lines, tagged with the travel
     vector that separates it. `explode` bakes a position; the page can also
     animate between them by setting the group transform, because every part
@@ -448,7 +448,7 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
     every component layered on top of every other.
     """
     rot = view_rotation(azimuth, elevation, up)
-    prepared = [prepare(m) for _, m, _ in parts]
+    prepared = [prepare(p[1]) for p in parts]
     W, H = size * aspect, size
 
     # Two framing problems at once: the assembled aircraft wants to fill the
@@ -460,13 +460,19 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
     hi0 = np.vstack([v[:, :2] for v in proj]).max(axis=0)
     cx, cy = (lo0 + hi0) / 2
 
+    # Each part travels along its own axis, given in the model's frame and
+    # rotated into view. Doing it per part is the difference between an
+    # exploded drawing and a scatter: a common centre flings whichever parts
+    # happen to sit near it sideways.
     homes_mm = np.array([v[:, :2].mean(axis=0) for v in proj])
-    mid = homes_mm.mean(axis=0)
     offs_mm = []
-    for (label, _, push), home in zip(parts, homes_mm):
-        d = home - mid
+    for (label, _, push, axis), home in zip(parts, homes_mm):
+        if not push:
+            offs_mm.append(np.zeros(2))
+            continue
+        d = (np.asarray(axis, float) @ rot.T)[:2]
         n = float(np.linalg.norm(d))
-        offs_mm.append((d / n * push * travel) if (push and n > 1e-6) else np.zeros(2))
+        offs_mm.append((d / n * push * travel) if n > 1e-6 else np.zeros(2))
     offs_mm = np.array(offs_mm)
 
     def span_at(k):
@@ -515,7 +521,7 @@ def render_parts(parts, out_svg, *, size=760, aspect=1.42, azimuth=225,
 
     groups, leaders = [], []
     t = float(explode)
-    for i, ((label, _, push), g, off) in enumerate(zip(parts, geo, offsets)):
+    for i, ((label, _, push, axis), g, off) in enumerate(zip(parts, geo, offsets)):
         kept = _cull_part(g, off, hidden_at, i) if cross_cull else \
             [(x0, y0, x1, y1, kind) for x0, y0, z0, x1, y1, z1, kind in g['runs']]
         crease = ''.join(f'M{x0:.1f} {y0:.1f}L{x1:.1f} {y1:.1f}'
