@@ -1,0 +1,73 @@
+name: Deploy to GitHub Pages
+
+# Builds the Vite site and publishes dist/ to GitHub Pages.
+# Pages must be set to "GitHub Actions" as its source (Settings → Pages, or the
+# one-time command in the README). After that every push to main redeploys.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: only the Pages deployment needs write access.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deploys at once; let a newer commit supersede a queued one.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify the build is mechanically sound
+        run: npm run check:mesh
+
+      - name: Smoke test the page
+        run: npm run check:smoke
+
+      - name: Build
+        run: npm run build
+
+      # The site is served from a project subpath (/Engineer-some-traffic/),
+      # so project pages are written relative to the directory rather than
+      # assuming the domain root.
+      - name: Add 404 fallback and disable Jekyll
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
