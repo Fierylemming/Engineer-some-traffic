@@ -50,19 +50,26 @@ body {
   font-size: 16px;
   line-height: 1.65;
   background-color: var(--blue-1);
+  /* The grid is drawn as repeating gradients centred on the page, not as a
+     tiled pattern pinned to the viewport origin. A fixed, tiled grid starts
+     its first line at x=0, which paints a hard 1px rule down the very edge of
+     the screen and reads as a box around the whole page. Centring it means the
+     cell boundaries never land on the viewport edge. */
   background-image:
     /* soft light pooled at the top left, like a lamp over the sheet */
     radial-gradient(120% 90% at 18% -10%, rgba(120, 190, 255, 0.16), transparent 60%),
     /* vignette at the edges */
     radial-gradient(140% 120% at 50% 110%, rgba(2, 10, 20, 0.5), transparent 65%),
-    /* fine blueprint grid */
-    linear-gradient(to right, var(--ink-09) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ink-09) 1px, transparent 1px),
-    /* every fifth line, heavier */
-    linear-gradient(to right, rgba(238, 244, 251, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(238, 244, 251, 0.05) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px, 130px 130px, 130px 130px;
+    /* fine blueprint grid, 1px rule every 26px, centred */
+    repeating-linear-gradient(to right, transparent 0 25px, var(--ink-09) 25px 26px),
+    repeating-linear-gradient(to bottom, transparent 0 25px, var(--ink-09) 25px 26px),
+    /* every fifth line, heavier, centred on the same origin */
+    repeating-linear-gradient(to right, transparent 0 129px, rgba(238, 244, 251, 0.055) 129px 130px),
+    repeating-linear-gradient(to bottom, transparent 0 129px, rgba(238, 244, 251, 0.055) 129px 130px);
+  background-position: 0 0, 0 0, center, center, center, center;
+  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, repeat;
   background-attachment: fixed;
+  background-size: auto, auto, auto, auto, auto, auto;
   overflow-x: hidden;
 }
 
